@@ -1,5 +1,8 @@
 const FARM_SIZE=16,SAVE_KEY="cjajlkFarmV1",BACKUP_KEY="cjajlkFarmV1_backup",FEED_MS=10*60*1000;
 let RESETTING_GAME=false;
+let farmSaveStatus="";
+const FARM_VERSION=59.25;
+const FIRST_WHEAT_MS=60000;
 // PACK 2 — les trois cultures graphiquement disponibles utilisent désormais les timers V1 verrouillés.
 // Prix de graines et ancienne valeur de vente restent inchangés dans ce pack : la Ville sera traitée séparément.
 const CROPS={
@@ -253,11 +256,11 @@ function ensureCity(){
  }
  if((game.level>=10||NF_DEV.cityUnlockedForTesting)&&game.zones?.city)game.zones.city.unlocked=true;
 }
-function emptyTile(){return{state:"grass",crop:null,plantedAt:null,building:null,resource:null,startedAt:null,decor:null,decorRotation:0}}
+function emptyTile(){return{orchard:null,state:"grass",crop:null,plantedAt:null,building:null,resource:null,startedAt:null,decor:null,decorRotation:0}}
 function emptyFarm(){return Array.from({length:FARM_SIZE},()=>Array.from({length:FARM_SIZE},emptyTile))}
 function normTile(t={}){if("s" in t&&!t.state){let map={grass:"grass",soil:"plowed",crop:"planted",ready:"ready",sapling:"sapling",tree:"tree",mining:"mining",ore:"ore",mushroom:"mushroom",mushready:"mushready"};return{state:map[t.s]||"grass",crop:t.crop||null,plantedAt:t.at||null,building:t.building||null,resource:t.ore||null,startedAt:t.at||null}}return{...emptyTile(),...t,decor:t.decor||null,decorRotation:Number(t.decorRotation)||0}}
 function normFarm(f){let out=emptyFarm();if(!Array.isArray(f))return out;let h=Math.min(FARM_SIZE,f.length||0),w=Math.min(FARM_SIZE,Math.max(0,...f.map(r=>Array.isArray(r)?r.length:0)));let ox=w<=10?Math.floor((FARM_SIZE-w)/2):0,oy=h<=10?Math.floor((FARM_SIZE-h)/2):0;for(let y=0;y<h;y++)for(let x=0;x<Math.min(w,f[y]?.length||0);x++)out[y+oy][x+ox]=normTile(f[y][x]);return out}
-let game={version:59.22,dayNightMode:"auto",cropGlobalXpCarry:{wheat:0,carrot:0,corn:0,strawberry:0},mapZoom:1,mapPanX:0,mapPanY:0,productionPage:1,tileScales:{},zoneToolbarCollapsed:{},editMode:false,selectedEditAsset:null,editMoveId:null,editOwnedAssets:{},orders:[],ordersDone:0,mineSupplies:{charge:0,spore:0},forestSupplies:{sapling:0},mastery:{farm:0,animal:0,forest:0,mine:0},missions:[],missionsDone:0,money:250,level:1,xp:0,selectedTool:"plow",selectedCrop:"wheat",selectedBuilding:"barn",selectedDecor:"tree_green",buildTab:"buildings",mineMode:"ore",moveSource:null,seeds:{wheat:3,carrot:2,corn:1,potato:0,sunflower:0,strawberry:0,tomato:0,beet:0,onion:0,pumpkin:0},stock:{wheat:0,carrot:0,corn:0,eggs:0,milk:0,fish:0,feed:0,wood:0,plank:0,stone:0,iron:0,coal:0,diamond:0,ruby:0,mushroom:0,flour:0,cornFlour:0,bran:0,richRation:0,beam:0,oil:0,treatedWood:0,reinforcedPlank:0,strawberry:0,cream:0,butter:0,yogurt:0,premiumCream:0,dairyAssortment:0,sunflower:0,walnut:0,herb:0,flower:0,cornOil:0,walnutOil:0,herbOil:0,premiumOil:0,goatMilk:0,honey:0,freshCheese:0,agedCheese:0,goatCheese:0,herbCheese:0,cheeseBoard:0,beet:0,sugar:0,strawberrySyrup:0,caramel:0,candy:0,premiumCandy:0,wool:0,thread:0,fabric:0,rope:0,canvas:0,premiumFabric:0,tools:0,fittings:0,reinforcedTools:0,preciousAlloy:0,wax:0,honeyCandle:0,aromaticHoney:0,royalJelly:0,cutStone:0,slab:0,brick:0,reinforcedBlock:0,ornateStone:0,briquette:0,denseCoal:0,premiumFuel:0,truffle:0,crate:0,basket:0,candle:0,truffleBasket:0,decoratedPot:0,giftBox:0,potato:0,onion:0,pumpkin:0,bread:0,cornBread:0,carrotPie:0,potatoPie:0,cake:0,pumpkinPie:0,premiumCake:0,apple:0,appleJuice:0,redJuice:0,syrup:0,essence:0,elixir:0,greenhouseBoost:0,fertilizer:0,rarePlant:0,appleTree:0,walnutTree:0,improvedTree:0,rareEssence:0,woodCrate:0,fence:0,furniture:0,frame:0,premiumFurniture:0,cheese:0,ingot:0},chickens:0,cows:0,sheep:0,goats:0,pigs:0,fishCount:0,livestockPositions:{chicken:[],cow:[],sheep:[],goat:[],pig:[]},fishPositions:[],livestockReady:{eggs:0,milk:0,wool:0,goatMilk:0,truffle:0,fish:0},lastEggAt:Date.now(),lastMilkAt:Date.now(),lastWoolAt:Date.now(),lastGoatMilkAt:Date.now(),lastTruffleAt:Date.now(),lastFishAt:Date.now(),fedUntil:{coop:0,stable:0,pond:0},buildingLevels:{barn:1,coop:1,stable:1,pond:1,mill:1},donkeyOwned:false,horseOwned:false,autoFeed:false,currentZone:"main",zones:{}};
+let game={version:FARM_VERSION,welcomeStep:"offer",dayNightMode:"auto",cropGlobalXpCarry:{wheat:0,carrot:0,corn:0,strawberry:0},mapZoom:1,mapPanX:0,mapPanY:0,productionPage:1,tileScales:{},zoneToolbarCollapsed:{},editMode:false,selectedEditAsset:null,editMoveId:null,editOwnedAssets:{},orders:[],ordersDone:0,mineSupplies:{charge:0,spore:0},forestSupplies:{sapling:0},mastery:{farm:0,animal:0,forest:0,mine:0},missions:[],missionsDone:0,money:250,level:1,xp:0,selectedTool:"plow",selectedCrop:"wheat",selectedBuilding:"barn",selectedDecor:"tree_green",buildTab:"buildings",mineMode:"ore",moveSource:null,seeds:{wheat:3,carrot:2,corn:1,potato:0,sunflower:0,strawberry:0,tomato:0,beet:0,onion:0,pumpkin:0},stock:{wheat:0,carrot:0,corn:0,eggs:0,milk:0,fish:0,feed:0,wood:0,plank:0,stone:0,iron:0,coal:0,diamond:0,ruby:0,mushroom:0,flour:0,cornFlour:0,bran:0,richRation:0,beam:0,oil:0,treatedWood:0,reinforcedPlank:0,strawberry:0,cream:0,butter:0,yogurt:0,premiumCream:0,dairyAssortment:0,sunflower:0,walnut:0,herb:0,flower:0,cornOil:0,walnutOil:0,herbOil:0,premiumOil:0,goatMilk:0,honey:0,freshCheese:0,agedCheese:0,goatCheese:0,herbCheese:0,cheeseBoard:0,beet:0,sugar:0,strawberrySyrup:0,caramel:0,candy:0,premiumCandy:0,wool:0,thread:0,fabric:0,rope:0,canvas:0,premiumFabric:0,tools:0,fittings:0,reinforcedTools:0,preciousAlloy:0,wax:0,honeyCandle:0,aromaticHoney:0,royalJelly:0,cutStone:0,slab:0,brick:0,reinforcedBlock:0,ornateStone:0,briquette:0,denseCoal:0,premiumFuel:0,truffle:0,crate:0,basket:0,candle:0,truffleBasket:0,decoratedPot:0,giftBox:0,potato:0,onion:0,pumpkin:0,bread:0,cornBread:0,carrotPie:0,potatoPie:0,cake:0,pumpkinPie:0,premiumCake:0,apple:0,appleJuice:0,redJuice:0,syrup:0,essence:0,elixir:0,greenhouseBoost:0,fertilizer:0,rarePlant:0,appleTree:0,walnutTree:0,improvedTree:0,rareEssence:0,woodCrate:0,fence:0,furniture:0,frame:0,premiumFurniture:0,cheese:0,ingot:0},chickens:0,cows:0,sheep:0,goats:0,pigs:0,fishCount:0,livestockPositions:{chicken:[],cow:[],sheep:[],goat:[],pig:[]},fishPositions:[],livestockReady:{eggs:0,milk:0,wool:0,goatMilk:0,truffle:0,fish:0},lastEggAt:Date.now(),lastMilkAt:Date.now(),lastWoolAt:Date.now(),lastGoatMilkAt:Date.now(),lastTruffleAt:Date.now(),lastFishAt:Date.now(),fedUntil:{coop:0,stable:0,pond:0},buildingLevels:{barn:1,coop:1,stable:1,pond:1,mill:1},donkeyOwned:false,horseOwned:false,autoFeed:false,currentZone:"main",zones:{}};
 function freshZones(){let z={};for(const[k,d]of Object.entries(ZONES))z[k]={unlocked:k==="main"||k==="production",type:d.type,size:d.start,farm:emptyFarm(),buildingLevels:{},buildingStars:{},slotBuildings:{},productionScales:{},editPlacements:[]};return z}
 function migrate(raw){let d={...raw};let zones=freshZones();let v20=raw?.zones&&Object.values(raw.zones).some(z=>z&&typeof z.size==="number");
  if(v20){for(const k of Object.keys(zones)){let o=raw.zones?.[k];if(o){zones[k]={...zones[k],...o,farm:normFarm(o.farm)}}}zones.main.farm=normFarm(raw.zones?.main?.farm||raw.farm||zones.main.farm);zones.main.size=Math.max(zones.main.size,Math.min(FARM_SIZE,raw.zones?.main?.size||raw.expansionLevel+5||ZONES.main.start));}
@@ -277,7 +280,8 @@ function migrate(raw){let d={...raw};let zones=freshZones();let v20=raw?.zones&&
      if(seen.has(t.building)){ Object.assign(t,emptyTile()); } else seen.add(t.building);
    }
  }
-d.version=59.15;
+d.version=FARM_VERSION;
+d.welcomeStep=["offer","sow","grow","deliver","done"].includes(raw.welcomeStep)?raw.welcomeStep:"done";
 // V59.13 — sortie du mode test V59.06 : une zone ouverte artificiellement avant son niveau réel
 // est reverrouillée, sans effacer son contenu. Elle redeviendra accessible normalement.
 for(const [zk,zd] of Object.entries(ZONES)){
@@ -288,17 +292,59 @@ for(const z of Object.values(zones))if(!z.productionScales||typeof z.productionS
 for(const z of Object.values(zones))for(const item of z.editPlacements||[])if(item?.asset)d.editOwnedAssets[item.asset]=true;
 for(const key of Object.keys(d.editOwnedAssets))if(!FARM_EDIT_ASSETS[key])delete d.editOwnedAssets[key];
 d.cropGlobalXpCarry={wheat:0,carrot:0,corn:0,strawberry:0,...(raw.cropGlobalXpCarry||{})};d.mineSupplies={charge:0,spore:0,...(raw.mineSupplies||{})};d.forestSupplies={sapling:0,...(raw.forestSupplies||{})};d.mastery={farm:0,animal:0,forest:0,mine:0,...(raw.mastery||{})};d.missions=Array.isArray(raw.missions)?raw.missions:[];d.missionsDone=raw.missionsDone||0;d.orders=Array.isArray(raw.orders)?raw.orders:[];d.ordersDone=raw.ordersDone||0;d.zones=zones;d.currentZone=raw.currentZone||raw.current||"main";if(!zones[d.currentZone]?.unlocked)d.currentZone="main";d.seeds={wheat:3,carrot:2,corn:1,potato:0,sunflower:0,strawberry:0,tomato:0,beet:0,onion:0,pumpkin:0,...(raw.seeds||{})};d.stock={...game.stock,...(raw.stock||{})};d.chickens=raw.chickens||0;d.cows=raw.cows||0;d.sheep=raw.sheep||0;d.goats=raw.goats||0;d.pigs=raw.pigs||0;d.fishCount=raw.fishCount||0;d.livestockPositions={chicken:Array.isArray(raw.livestockPositions?.chicken)?raw.livestockPositions.chicken:[],cow:Array.isArray(raw.livestockPositions?.cow)?raw.livestockPositions.cow:[],sheep:Array.isArray(raw.livestockPositions?.sheep)?raw.livestockPositions.sheep:[],goat:Array.isArray(raw.livestockPositions?.goat)?raw.livestockPositions.goat:[],pig:Array.isArray(raw.livestockPositions?.pig)?raw.livestockPositions.pig:[]};d.fishPositions=Array.isArray(raw.fishPositions)?raw.fishPositions:[];d.livestockReady={eggs:Math.max(0,Number(raw.livestockReady?.eggs)||0),milk:Math.max(0,Number(raw.livestockReady?.milk)||0),wool:Math.max(0,Number(raw.livestockReady?.wool)||0),goatMilk:Math.max(0,Number(raw.livestockReady?.goatMilk)||0),truffle:Math.max(0,Number(raw.livestockReady?.truffle)||0),fish:Math.max(0,Number(raw.livestockReady?.fish)||0)};d.lastEggAt=raw.lastEggAt||Date.now();d.lastMilkAt=raw.lastMilkAt||Date.now();d.lastWoolAt=raw.lastWoolAt||Date.now();d.lastGoatMilkAt=raw.lastGoatMilkAt||Date.now();d.lastTruffleAt=raw.lastTruffleAt||Date.now();d.lastFishAt=raw.lastFishAt||Date.now();d.fedUntil={coop:0,stable:0,pond:0,...(raw.fedUntil||{})};d.buildingLevels={barn:1,coop:1,stable:1,pond:1,mill:1,...(raw.buildingLevels||{})};d.donkeyOwned=!!raw.donkeyOwned;d.horseOwned=!!raw.horseOwned;d.autoFeed=!!raw.autoFeed;d.mapZoom=Math.max(.8,Math.min(1.4,Number(raw.mapZoom)||1));d.tileScales=(raw.tileScales&&typeof raw.tileScales==="object")?raw.tileScales:{};d.zoneToolbarCollapsed={...(raw.zoneToolbarCollapsed||{})};d.mineMode=raw.mineMode||"ore";d.selectedDecor=raw.selectedDecor||"tree_green";d.moveSource=null;d.editMode=false;d.selectedEditAsset=null;d.editMoveId=null;for(const z of Object.values(zones))if(!Array.isArray(z.editPlacements))z.editPlacements=[];return d}
-function load(){let s=localStorage.getItem(SAVE_KEY);if(!s){game.zones=freshZones();game.largePlotsV1=true;game.largePlotExpansionFixV1=true;return}try{
- game={...game,...migrate(JSON.parse(s))};migrateLargePlotsOnce();
- // PACK 6.1 : si une sauvegarde possède déjà le palier 7×7 issu de l'ancien +1,
- // on le convertit gratuitement en 9×9 : l'achat déjà payé devient enfin visible.
- if(!game.largePlotExpansionFixV1){
-  for(const z of Object.values(game.zones||{}))if(usesLargePlots(z)&&z.size===7)z.size=9;
-  game.largePlotExpansionFixV1=true;
+function decodeFarm(raw){
+ if(raw===null)return null;
+ try{
+  const d=JSON.parse(raw);
+  if(!d||typeof d!=="object"||Array.isArray(d))return null;
+  const field=d.zones?.main?.farm??d.farm;
+  if(!Array.isArray(field)||!field.length||!field.every(row=>Array.isArray(row)&&row.every(tile=>tile&&typeof tile==="object"&&!Array.isArray(tile))))return null;
+  if(d.zones&&Object.values(d.zones).some(z=>z?.editPlacements!=null&&!Array.isArray(z.editPlacements)))return null;
+  if(["seeds","stock"].some(k=>d[k]!=null&&(typeof d[k]!=="object"||Array.isArray(d[k]))))return null;
+  if(["level","money","xp"].some(k=>d[k]!=null&&!Number.isFinite(Number(d[k]))))return null;
+  return d;
+ }catch{return null}
+}
+function load(){
+ const initial=game;
+ let entered=false;
+ try{
+  const primary=localStorage.getItem(SAVE_KEY),backup=localStorage.getItem(BACKUP_KEY);
+  for(const [raw,isBackup] of [[primary,false],[backup,true]]){
+   const data=decodeFarm(raw);
+   if(!data)continue;
+   try{
+    game={...initial,...migrate(data)};migrateLargePlotsOnce();
+    // Préserve l’agrandissement déjà acheté des anciennes parties.
+    if(!game.largePlotExpansionFixV1){
+     for(const z of Object.values(game.zones))if(usesLargePlots(z)&&z.size===7)z.size=9;
+     game.largePlotExpansionFixV1=true;
+    }
+    entered=true;
+   }catch{game=initial;continue}
+   if(isBackup){
+    farmSaveStatus="restored";
+    // Réécrit seulement la principale. Ne remplace jamais le secours par la partie illisible.
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(game))}catch{farmSaveStatus="blocked"}
+   }
+   break;
+  }
+  if(!entered&&(primary!==null||backup!==null))farmSaveStatus="blocked";
+ }catch{farmSaveStatus="blocked"}
+ if(!entered){
+  game=initial;game.zones=freshZones();game.largePlotsV1=true;game.largePlotExpansionFixV1=true;
+  if(farmSaveStatus==="blocked")game.welcomeStep="done";
  }
- save()
-}catch(e){game.zones=freshZones();game.largePlotsV1=true;game.largePlotExpansionFixV1=true}}
-function save(){if(RESETTING_GAME)return;game.savedAt=Date.now();let data=JSON.stringify(game);try{let prev=localStorage.getItem(SAVE_KEY);if(prev)localStorage.setItem(BACKUP_KEY,prev);localStorage.setItem(SAVE_KEY,data)}catch(e){console.error("Sauvegarde impossible",e)}}
+}
+function save(){
+ if(RESETTING_GAME||farmSaveStatus==="blocked")return;
+ game.savedAt=Date.now();
+ try{
+  const prev=localStorage.getItem(SAVE_KEY);
+  if(decodeFarm(prev))localStorage.setItem(BACKUP_KEY,prev);
+  localStorage.setItem(SAVE_KEY,JSON.stringify(game));
+ }catch(e){console.error("Sauvegarde impossible",e)}
+}
 function zone(){return game.zones[game.currentZone]}function farm(){return zone().farm}function size(){return zone().size}function unlockBounds(){let n=Math.max(1,Math.min(FARM_SIZE,size())),start=Math.floor((FARM_SIZE-n)/2);return{start,end:start+n}}function unlocked(x,y){let b=unlockBounds();return x>=b.start&&x<b.end&&y>=b.start&&y<b.end}
 // V59.22 — parcelles logiques 2×2 : 16×16 visuel -> 8×8 productions réelles.
 function usesLargePlots(z=zone()){return ["farm","forest","mine"].includes(z?.type)}
@@ -338,16 +384,36 @@ function hasBuilding(k){return Object.values(game.zones).some(z=>z.unlocked&&zon
 function zoneHasBuilding(k,z=zone()){return !!(z.slotBuildings&&Object.values(z.slotBuildings).includes(k))||z.farm.some(r=>r.some(t=>t.building===k))}
 function zoneBLevel(k,z=zone()){return zoneHasBuilding(k,z)?((z.buildingLevels||{})[k]||1):0}
 function bLevel(k){let levels=Object.values(game.zones).filter(z=>z.unlocked&&zoneHasBuilding(k,z)).map(z=>zoneBLevel(k,z));return levels.length?Math.max(...levels):0}
-function cropCapacity(){let total=25;for(const z of Object.values(game.zones)){if(!z.unlocked||!zoneHasBuilding("barn",z))continue;let lv=zoneBLevel("barn",z);total += [75,150,250][Math.max(0,lv-1)]||75}return game.donkeyOwned?Math.floor(total*1.10):total}
+function cropCapacity(){let total=25;for(const z of Object.values(game.zones)){if(!z.unlocked||!zoneHasBuilding("barn",z))continue;let lv=zoneBLevel("barn",z);total += [75,150,250][Math.min(2,Math.max(0,lv-1))]}return game.donkeyOwned?Math.floor(total*1.10):total}
 function cropStored(){return game.stock.wheat+game.stock.carrot+game.stock.corn}
 function ensureCropProgress(){if(!game.cropProgress)game.cropProgress={};for(const k of Object.keys(CROPS)){let p=game.cropProgress[k]||{};game.cropProgress[k]={level:Math.max(1,Math.min(100,Number(p.level)||1)),stars:Math.max(0,Number(p.stars)||0),xp:Math.max(0,Number(p.xp)||0)}}}
 function cropXpNeed(k){ensureCropProgress();let p=game.cropProgress[k];return Math.round(8*Math.pow(1.055,p.level-1)+p.level*1.5)}
 function gainCropXp(k,n=1){ensureCropProgress();let p=game.cropProgress[k];p.xp+=n;while(p.xp>=cropXpNeed(k)){p.xp-=cropXpNeed(k);p.level++;if(p.level>100){p.level=1;p.stars++;success(`⭐ ${CROPS[k].name} gagne une étoile de maîtrise !`)}}}
 function cropRankText(k){ensureCropProgress();let p=game.cropProgress[k];return `${p.stars?"⭐".repeat(Math.min(5,p.stars))+" ":""}Niv.${p.level} · ${p.xp}/${cropXpNeed(k)} XP`}
 
-function animalCap(k){let lv=bLevel(k);return k==="coop"?[4,6,8][Math.max(0,lv-1)]:k==="stable"?[2,4,6][Math.max(0,lv-1)]:k==="pond"?[3,5,8][Math.max(0,lv-1)]:0}
-const LEVEL_REWARDS={2:["🏚️ Grange","🗺️ Extension 6×6"],3:["🥕 Carotte"],4:["🌲 Bois enchanté","🪚 Scierie"],5:["🐔 Poulailler"],6:["🌽 Maïs"],7:["🌿 Prairie sauvage"],8:["⛏️ Mine ancienne","🛠️ Atelier minier"],9:["⚙️ Moulin"],10:["🐄 Étable"],11:["⬆️ Grange niv.2"],12:["⬆️ Moulin niv.2"],13:["⬆️ Poulailler niv.2"],14:["⬆️ Scierie niv.2"],15:["🐟 Étang & poissons"],16:["📦 Capacité agricole"],17:["⬆️ Atelier minier niv.2"],18:["⬆️ Étable niv.2"],19:["💎 Ressources rares"],20:["🗺️ Terrain libre A"],21:["⬆️ Grange niv.3"],22:["⬆️ Étang niv.2"],23:["⬆️ Poulailler niv.3"],24:["⬆️ Moulin niv.3"],25:["⬆️ Scierie niv.3"],26:["📋 Commandes avancées"],27:["⬆️ Atelier minier niv.3"],28:["⬆️ Étable niv.3"],29:["⭐ Bonus de maîtrise"],30:["🗺️ Terrain libre B","⬆️ Étang niv.3"]};
-function levelUnlocks(lv){return LEVEL_REWARDS[lv]||[]}
+function animalCap(k){
+ const lv=bLevel(k),i=Math.min(2,Math.max(0,lv-1));
+ return !lv?0:k==="coop"?[4,6,8][i]:k==="stable"?[2,4,6][i]:k==="pond"?[3,5,8][i]:0;
+}
+function progressionMilestones(){
+ const items=[],add=(level,label)=>items.push({level,label});
+ for(const [,d] of visibleCrops())add(d.level,d.name);
+ for(const d of Object.values(ZONES))if(d.level>1)add(d.level,d.name);
+ for(const [k,d] of Object.entries(window.NFV1?.data?.animals||{}))add(Math.max(d.level,k==="fish"?ZONES.fishing.level:ZONES.livestock.level),d.name);
+ for(const [k,levels] of Object.entries(PRODUCTION_LEVEL_UNLOCKS)){
+  levels.forEach((level,i)=>add(level,i?`${BUILDINGS[k].name} · rang ${i+1}`:BUILDINGS[k].name));
+ }
+ for(const d of Object.values(CITY_SHOPS))d.levels.forEach((level,i)=>add(level,i?`${d.name} · rang ${i+1}`:d.name));
+ add(20,"Charbon");add(35,"Diamant");add(40,"Rubis");
+ return items;
+}
+function levelUnlocks(lv){return progressionMilestones().filter(x=>x.level===lv).map(x=>x.label)}
+function nextUnlocks(){
+ const milestones=progressionMilestones(),next=Math.min(...milestones.filter(x=>x.level>game.level).map(x=>x.level));
+ if(!Number.isFinite(next))return '<section class="next-unlock"><b>Tous les seuils principaux atteints</b><p>Tu peux continuer à aménager et à améliorer le domaine.</p></section>';
+ const names=levelUnlocks(next);
+ return `<section class="next-unlock"><b>Prochain déblocage · niv. ${next}</b><p>${names.join(" · ")}</p><small>Les bâtiments, animaux et zones payants restent à acquérir.</small></section>`;
+}
 function addLockedCropGlobalXP(k){
  let d=window.NFV1?.data?.crops?.[k];if(!d)return 0;
  let num=Number(d.xpNumerator ?? d.xp ?? 0),den=Math.max(1,Number(d.xpDenominator||1));
@@ -365,12 +431,13 @@ function specialDuration(state){
   if(state==="mushroom")return Math.max(7*60*1000,12*60*1000-(Math.max(1,bLevel("miner"))-1)*2.5*60*1000);
   return 0;
 }
-function mature(t){let now=Date.now();if(t.state==="planted"&&t.crop&&now-t.plantedAt>=CROPS[t.crop].time)t.state="ready";if(t.state==="sapling"&&now-t.startedAt>=specialDuration("sapling"))t.state="tree";if(t.state==="mining"&&now-t.startedAt>=specialDuration("mining")){
+function cropDuration(t){return t.firstWheat===true&&t.crop==="wheat"?FIRST_WHEAT_MS:CROPS[t.crop]?.time??Infinity}
+function mature(t){let now=Date.now();if(t.state==="planted"&&t.crop&&now-t.plantedAt>=cropDuration(t))t.state="ready";if(t.state==="sapling"&&now-t.startedAt>=specialDuration("sapling"))t.state="tree";if(t.state==="mining"&&now-t.startedAt>=specialDuration("mining")){
  let r=Math.random();t.state="ore";
  // PACK 5: les ressources rares respectent désormais les niveaux du tableau maître.
  // On conserve les probabilités historiques du prototype, mais une ressource verrouillée
  // retombe sur une ressource de base au lieu d'apparaître trop tôt.
- t.resource=(game.level>=35&&r<.03)?"diamond":(game.level>=40&&r<.08)?"ruby":r<.35?"iron":"stone";
+ t.resource=(game.level>=35&&r<.03)?"diamond":(game.level>=40&&r<.08)?"ruby":r<.35?"iron":game.level>=20&&r<.47?"coal":"stone";
 }if(t.state==="mushroom"&&now-t.startedAt>=specialDuration("mushroom"))t.state="mushready"}
 const ASSETS={
  buildings:{barn:"assets/buildings/barn/barn_lv",coop:"assets/buildings/chicken-coop/chicken_coop_lv",stable:"assets/buildings/stable/stable_lv",mill:"assets/buildings/mill/mill_lv",pond:"assets/buildings/pond/pond_lv",sawmill:"assets/buildings/sawmill/sawmill_lv",miner:"assets/buildings/mine-workshop/mine_workshop_lv"},
@@ -403,16 +470,16 @@ function tileAsset(t){if(t.decor&&DECORS[t.decor])return DECORS[t.decor].img;
  if(t.building){let base=ASSETS.buildings[t.building];if(!base)return null;let lv=Math.max(1,Math.min(3,zoneBLevel(t.building)||1));return base+lv+(t.building==="sawmill"&&lv===2?"..png":".png")}
  if(t.state==="planted"||t.state==="ready"){
    let c=ASSETS.crop[t.crop];if(!c)return null;
-   let ratio=t.state==="ready"?1:Math.max(0,Math.min(.99,(Date.now()-t.plantedAt)/CROPS[t.crop].time));
+   let ratio=t.state==="ready"?1:Math.max(0,Math.min(.99,(Date.now()-t.plantedAt)/cropDuration(t)));
    let stage=t.state==="ready"?4:Math.min(3,1+Math.floor(ratio*3));return c+pad2(stage)+".png";
  }
- if(t.state==="sapling"||t.state==="tree")return ASSETS.forest[t.state];
+ if(t.state==="sapling"||t.state==="tree")return (t.state==="tree"&&ORCHARD[t.orchard]?.image)||ASSETS.forest[t.state];
  if(t.state==="mining")return ASSETS.mine.mining;
  if(t.state==="ore")return ASSETS.mine[t.resource]||ASSETS.mine.stone;
  if(t.state==="mushroom"||t.state==="mushready")return ASSETS.mine[t.state];
  return null;
 }
-function tileIcon(t){if(t.building)return BUILDINGS[t.building]?.emoji||"🏗️";if(t.state==="planted")return Date.now()-t.plantedAt<CROPS[t.crop].time/2?"🌱":"🌿";if(t.state==="ready")return CROPS[t.crop].ready;if(t.state==="sapling")return"🌱";if(t.state==="tree")return"🌲";if(t.state==="mining")return"⛏️";if(t.state==="ore")return{stone:"🪨",iron:"⚙️",coal:"⚫",diamond:"💎",ruby:"♦️"}[t.resource]||"🪨";if(["mushroom","mushready"].includes(t.state))return"🍄";return""}
+function tileIcon(t){if(t.building)return BUILDINGS[t.building]?.emoji||"🏗️";if(t.state==="planted")return Date.now()-t.plantedAt<cropDuration(t)/2?"🌱":"🌿";if(t.state==="ready")return CROPS[t.crop].ready;if(t.state==="sapling")return"🌱";if(t.state==="tree")return"🌲";if(t.state==="mining")return"⛏️";if(t.state==="ore")return{stone:"🪨",iron:"⚙️",coal:"⚫",diamond:"💎",ruby:"♦️"}[t.resource]||"🪨";if(["mushroom","mushready"].includes(t.state))return"🍄";return""}
 function tileScaleKey(x,y){return `${game.currentZone}:${x}:${y}`}
 function getTileScale(x,y){game.tileScales=game.tileScales||{};return Math.max(.6,Math.min(1.6,Number(game.tileScales[tileScaleKey(x,y)])||1))}
 function setTileScale(x,y,v){game.tileScales=game.tileScales||{};game.tileScales[tileScaleKey(x,y)]=Math.max(.7,Math.min(1.6,Number(v)||1));save();renderAll()}
@@ -437,7 +504,7 @@ function cityShopAccepted(k){let d=CITY_SHOPS[k];return [...new Set((d.groups||[
 function citySell(k,res,q=1){
  ensureCity();cityBudgetRefresh();let shop=game.city.shops[k],lv=shop?.level||0;if(!lv)return missing("🏙️ Commerce non construit.");
  if(!cityShopAccepted(k).includes(res))return missing("Ce commerce n’achète pas cette ressource.");
- q=Math.max(1,Math.min(Number(q)||1,game.stock[res]||0));if(q<=0)return missing("Stock insuffisant.");
+ q=Math.min(Math.max(1,Math.floor(Number(q)||1)),Math.max(0,game.stock[res]||0));if(q<=0)return missing("Stock insuffisant.");
  let unit=Math.max(1,Math.round((SELL_PRICE[res]||1)*CITY_PRICE_COEF[lv-1])),maxByBudget=Math.floor((shop.budgetLeft||0)/unit);q=Math.min(q,maxByBudget);
  if(q<=0)return missing("💰 Budget client épuisé jusqu’au prochain renouvellement.");
  game.stock[res]-=q;shop.budgetLeft-=q*unit;game.city.pendingMoney=(game.city.pendingMoney||0)+q*unit;save();renderAll();success(`🏙️ Vente enregistrée · ${q} × ${STOCK_META[res]?.[1]||res}.`);
@@ -659,7 +726,7 @@ function renderProductionSlots(el){
  let layer=document.createElement("div");layer.className="production-slot-layer";zone().slotBuildings=zone().slotBuildings||{};zone().productionScales=zone().productionScales||{};
  game.productionPage=Math.max(1,Math.min(2,Number(game.productionPage)||1));
  for(const[baseId,pos]of Object.entries(PRODUCTION_SLOTS)){let id=productionSlotId(baseId),slot=document.createElement("button"),k=zone().slotBuildings[id];slot.className="production-slot"+(k?" occupied":"");slot.style.cssText=`left:${pos.left}%;top:${pos.top}%;width:${pos.width}%;height:${pos.height}%;`;slot.dataset.slot=id;if(k){let im=document.createElement("img"),scale=Math.max(.6,Math.min(1.6,Number(zone().productionScales[id])||1));im.src=productionImage(k);im.alt=BUILDINGS[k]?.name||k;im.style.transform=`scale(${scale})`;im.style.transformOrigin="center center";slot.appendChild(im);slot.title=BUILDINGS[k]?.name||k;slot.onclick=e=>{e.preventDefault();e.stopPropagation();if(game.editMode){openProductionEditContext(id,k);return}openProductionBuildingWindow(id,k)}}else{slot.title=`Emplacement ${id} libre`;slot.onclick=e=>{e.stopPropagation();if(game.productionMoveSource){moveProductionToSlot(id);return}openProductionContext(id)}}layer.appendChild(slot)}el.appendChild(layer);
- let nav=document.createElement("div");nav.className="production-page-nav";nav.innerHTML=`<button type="button" data-prod-page="1" class="${game.productionPage===1?'active':''}">Production 1</button><span>16 emplacements</span><button type="button" data-prod-page="2" class="${game.productionPage===2?'active':''}">Production 2</button>`;el.appendChild(nav);nav.querySelectorAll('[data-prod-page]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();game.productionPage=+b.dataset.prodPage;game.productionMoveSource=null;closeContextActions();save();renderFarm()})
+ let nav=document.createElement("div");nav.className="production-page-nav";nav.innerHTML=`<button type="button" data-prod-page="1" class="${game.productionPage===1?'active':''}">Ateliers 1</button><span>32 places</span><button type="button" data-prod-page="2" class="${game.productionPage===2?'active':''}">Ateliers 2</button>`;el.appendChild(nav);nav.querySelectorAll('[data-prod-page]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();game.productionPage=+b.dataset.prodPage;game.productionMoveSource=null;closeContextActions();save();renderFarm()})
 }
 function buildAtFarmSlot(id){let d=BUILDINGS[game.selectedBuilding],k=game.selectedBuilding;if(!d)return msg("Choisis un bâtiment.");if(game.selectedTool!=="build")return msg("🛠️ Choisis Construire puis un bâtiment.");if(d.zoneType||zone().type!=="farm")return msg("Ce bâtiment ne se place pas ici.");zone().slotBuildings=zone().slotBuildings||{};if(zone().slotBuildings[id])return msg("🏗️ Cet emplacement est déjà occupé.");if(zoneHasBuilding(k))return msg(`🏗️ Cette parcelle possède déjà : ${d.name}.`);if(game.level<d.level)return msg(`🔒 ${d.name} : niveau ${d.level}.`);if(game.money<d.price)return missing(`💰 Ressources insuffisantes : il manque ${d.price-game.money} pièce(s) pour ${d.name}.`);game.money-=d.price;zone().slotBuildings[id]=k;zone().buildingLevels=zone().buildingLevels||{};zone().buildingLevels[k]=1;if(k==="coop")game.fedUntil.coop=Date.now()+FEED_MS;if(k==="stable")game.fedUntil.stable=Date.now()+FEED_MS;if(k==="pond")game.fedUntil.pond=Date.now()+FEED_MS;save();renderAll();success(`🏗️ ${d.name} construit.`)}
 function renderFarmSlots(el){let layer=document.createElement("div");layer.className="farm-slot-layer";zone().slotBuildings=zone().slotBuildings||{};zone().slotDecorations=zone().slotDecorations||{};for(const[id,pos]of Object.entries(FARM_SCENE_SLOTS)){let slot=document.createElement("button"),k=zone().slotBuildings[id],decor=zone().slotDecorations[id];slot.className="farm-scene-slot"+((k||decor)?" occupied":"");slot.style.cssText=`left:${pos.left}%;top:${pos.top}%;width:${pos.width}%;height:${pos.height}%`;slot.dataset.slot=id;if(k){let src=ASSETS.buildings[k];let lv=Math.max(1,Math.min(3,zoneBLevel(k)||1));let im=document.createElement("img");im.src=src+lv+(k==="sawmill"&&lv===2?"..png":".png");im.alt=BUILDINGS[k]?.name||"Bâtiment";slot.appendChild(im);slot.title=BUILDINGS[k]?.name||k}else if(decor&&DECORS[decor]){let im=document.createElement("img");im.src=DECORS[decor].img;im.alt=DECORS[decor].name;slot.appendChild(im);slot.title=DECORS[decor].name;slot.onclick=e=>{e.stopPropagation();openFarmSlotDecorContext(id,decor)}}else{slot.title="Emplacement décoration libre";slot.onclick=e=>{e.stopPropagation();openFarmSlotDecorContext(id)}}layer.appendChild(slot)}el.appendChild(layer)}
@@ -676,6 +743,7 @@ function renderFarmEditLayer(el){
  for(const item of ensureEditPlacements()){
   let d=FARM_EDIT_ASSETS[item.asset];if(!d)continue;
   let b=document.createElement("button");b.className="farm-edit-item";b.dataset.editId=item.id;b.dataset.asset=item.asset;
+  if(d.light||item.asset==="lampNew01")b.dataset.groundLight="true";
   let scale=Math.max(.6,Math.min(1.6,Number(item.scale)||1));
   b.style.cssText=`left:${item.x}%;top:${item.y}%;width:${d.w*scale}%;height:${d.h*scale}%`;
   b.innerHTML=`<img src="${d.img}" alt="${d.name}">`;
@@ -727,7 +795,11 @@ function openTileEditContext(x,y){
  if(t.decor)contextButton("🔄 Tourner",()=>{rotateAct(x,y,t);openTileEditContext(x,y)});
  if(t.decor)contextButton("🗑️ Supprimer",()=>deleteDecorAct(x,y,t));contextButton("✕ Fermer",closeContextActions);
 }
-function act(x,y,silent=false){if(usesLargePlots()){let p=plotAnchor(x,y);x=p.x;y=p.y;if(!plotUnlocked(x,y))return false}else if(!unlocked(x,y))return false;let t=farm()[y][x],foot=buildingAtCell(x,y);if(foot&&!(foot.x===x&&foot.y===y)&&game.selectedTool!=="move"){if(!silent)missing("🏗️ Cette case fait partie d’un bâtiment.");return false}if(game.selectedTool==="move"){moveAct(x,y,t);return true}if(game.selectedTool==="rotate"){rotateAct(x,y,t);return true}if(game.selectedTool==="deleteDecor"){deleteDecorAct(x,y,t);return true}if(game.selectedTool==="decorate"){if(!silent)missing("🌿 Catalogue V1 : utilise le mode Édition pour acheter une fois et placer gratuitement.");return false;if(t.state!=="grass"||t.building||buildingAtCell(x,y)||t.decor){if(!silent)missing("🌿 Cette case est occupée.");return false}let d=DECORS[game.selectedDecor];if(!d)return false;if(game.level<d.level){if(!silent)missing(`🔒 ${d.name} se débloque au niveau ${d.level}.`);return false}if(game.money<d.price){if(!silent)missing(`💰 Il manque ${d.price-game.money} pièce(s).`);return false}game.money-=d.price;t.decor=game.selectedDecor;t.decorRotation=0;if(decorNetworkKind(t.decor))retileNetworkAround(x,y);if(!silent){success(`🌿 ${d.name} placé.`);save();renderAll()}return true}if(game.selectedTool==="build"){if(!silent){buildAt(t,x,y);save();renderAll()}return true}if(t.building||t.decor){if(!silent)missing("🏗️ Cette case est occupée.");return false}let changed=false,type=zone().type;if(type==="farm"){if(game.selectedTool==="plow"&&t.state==="grass"){t.state="plowed";changed=true}else if(game.selectedTool==="plow"&&t.state==="plowed"){Object.assign(t,emptyTile());changed=true;if(!silent)success("🌱 Case remise en herbe.")}else if(game.selectedTool==="plant"&&t.state==="plowed"){if(!cropUnlocked(game.selectedCrop)){if(!silent)missing(`🔒 ${CROPS[game.selectedCrop].name} se débloque au niveau ${CROPS[game.selectedCrop].level}.`);return false}if(game.seeds[game.selectedCrop]<=0){if(!silent)missing(`🌱 Il te manque 1 graine de ${CROPS[game.selectedCrop].name}.`);return false}game.seeds[game.selectedCrop]--;t.state="planted";t.crop=game.selectedCrop;t.plantedAt=Date.now();changed=true}else if(game.selectedTool==="harvest"){mature(t);if(t.state==="ready"){if(cropStored()>=cropCapacity()){if(!silent)missing("📦 Grange pleine : libère de la place avant de récolter.");return false}game.stock[t.crop]+=specialBonus("farm",1);gainCropXp(t.crop,1);gainMastery("farm",1);missionProgress("crop",1);addLockedCropGlobalXP(t.crop);t.state="plowed";t.crop=null;t.plantedAt=null;changed=true}}}else if(type==="forest"){if(game.selectedTool==="plant"&&t.state==="grass"){if((game.forestSupplies.sapling||0)<1){if(!silent)missing("🌱 Il te manque 1 jeune plant. Achète-en dans Produire.");return false}game.forestSupplies.sapling--;t.state="sapling";t.startedAt=Date.now();changed=true}else if(game.selectedTool==="harvest"&&t.state==="tree"){game.stock.wood+=specialBonus("forest",2);gainMastery("forest",2);missionProgress("wood",2);Object.assign(t,emptyTile());addXP(5);changed=true}}else if(type==="mine"){if(game.selectedTool==="extract"&&game.mineMode==="ore"&&t.state==="grass"){if((game.mineSupplies.charge||0)<1){if(!silent)missing("⛏️ Il te manque 1 charge d’extraction. Achète-en dans Produire.");return false}game.mineSupplies.charge--;t.state="mining";t.startedAt=Date.now();changed=true}else if(game.selectedTool==="plant"&&game.mineMode==="mushroom"&&t.state==="grass"){if((game.mineSupplies.spore||0)<1){if(!silent)missing("🍄 Il te manque 1 spore de champignon. Achète-en dans Produire.");return false}game.mineSupplies.spore--;t.state="mushroom";t.startedAt=Date.now();changed=true}else if(game.selectedTool==="harvest"){mature(t);if(t.state==="ore"){let r=t.resource;game.stock[r]++;gainMastery("mine",1);missionProgress("mine",1);Object.assign(t,emptyTile());addXP(["diamond","ruby"].includes(r)?15:5);changed=true}else if(t.state==="mushready"){game.stock.mushroom++;gainMastery("mine",1);missionProgress("mine",1);Object.assign(t,emptyTile());addXP(5);changed=true}}}if(changed){save();if(!silent)renderAll()}return changed}
+function act(x,y,silent=false){if(usesLargePlots()){let p=plotAnchor(x,y);x=p.x;y=p.y;if(!plotUnlocked(x,y))return false}else if(!unlocked(x,y))return false;let t=farm()[y][x],foot=buildingAtCell(x,y);if(foot&&!(foot.x===x&&foot.y===y)&&game.selectedTool!=="move"){if(!silent)missing("🏗️ Cette case fait partie d’un bâtiment.");return false}if(game.selectedTool==="move"){moveAct(x,y,t);return true}if(game.selectedTool==="rotate"){rotateAct(x,y,t);return true}if(game.selectedTool==="deleteDecor"){deleteDecorAct(x,y,t);return true}if(game.selectedTool==="decorate"){if(!silent)missing("🌿 Catalogue V1 : utilise le mode Édition pour acheter une fois et placer gratuitement.");return false;if(t.state!=="grass"||t.building||buildingAtCell(x,y)||t.decor){if(!silent)missing("🌿 Cette case est occupée.");return false}let d=DECORS[game.selectedDecor];if(!d)return false;if(game.level<d.level){if(!silent)missing(`🔒 ${d.name} se débloque au niveau ${d.level}.`);return false}if(game.money<d.price){if(!silent)missing(`💰 Il manque ${d.price-game.money} pièce(s).`);return false}game.money-=d.price;t.decor=game.selectedDecor;t.decorRotation=0;if(decorNetworkKind(t.decor))retileNetworkAround(x,y);if(!silent){success(`🌿 ${d.name} placé.`);save();renderAll()}return true}if(game.selectedTool==="build"){if(!silent){buildAt(t,x,y);save();renderAll()}return true}if(t.building||t.decor){if(!silent)missing("🏗️ Cette case est occupée.");return false}let changed=false,type=zone().type;if(type==="farm"){if(game.selectedTool==="plow"&&t.state==="grass"){t.state="plowed";changed=true}else if(game.selectedTool==="plow"&&t.state==="plowed"){Object.assign(t,emptyTile());changed=true;if(!silent)success("🌱 Case remise en herbe.")}else if(game.selectedTool==="plant"&&t.state==="plowed"){if(!cropUnlocked(game.selectedCrop)){if(!silent)missing(`🔒 ${CROPS[game.selectedCrop].name} se débloque au niveau ${CROPS[game.selectedCrop].level}.`);return false}if(game.seeds[game.selectedCrop]<=0){if(!silent)missing(`🌱 Il te manque 1 graine de ${CROPS[game.selectedCrop].name}.`);return false}game.seeds[game.selectedCrop]--;t.state="planted";t.crop=game.selectedCrop;t.plantedAt=Date.now();
+ if(game.currentZone==="main"&&game.welcomeStep==="sow"&&t.crop==="wheat"){t.firstWheat=true;game.welcomeStep="grow"}
+ changed=true}else if(game.selectedTool==="harvest"){mature(t);if(t.state==="ready"){if(cropStored()>=cropCapacity()){if(!silent)missing("📦 Grange pleine : libère de la place avant de récolter.");return false}game.stock[t.crop]+=specialBonus("farm",1);gainCropXp(t.crop,1);gainMastery("farm",1);missionProgress("crop",1);addLockedCropGlobalXP(t.crop);
+ if(t.firstWheat&&game.welcomeStep==="grow")game.welcomeStep="deliver";
+ delete t.firstWheat;t.state="plowed";t.crop=null;t.plantedAt=null;changed=true}}}else if(type==="forest"){if(game.selectedTool==="plant"&&t.state==="grass"){if((game.forestSupplies.sapling||0)<1){if(!silent)missing("🌱 Il te manque 1 jeune plant. Achète-en dans Produire.");return false}game.forestSupplies.sapling--;t.state="sapling";t.startedAt=Date.now();changed=true}else if(game.selectedTool==="harvest"&&t.state==="tree"){game.stock.wood+=specialBonus("forest",2);gainMastery("forest",2);missionProgress("wood",2);Object.assign(t,emptyTile());addXP(5);changed=true}}else if(type==="mine"){if(game.selectedTool==="extract"&&game.mineMode==="ore"&&t.state==="grass"){if((game.mineSupplies.charge||0)<1){if(!silent)missing("⛏️ Il te manque 1 charge d’extraction. Achète-en dans Produire.");return false}game.mineSupplies.charge--;t.state="mining";t.startedAt=Date.now();changed=true}else if(game.selectedTool==="plant"&&game.mineMode==="mushroom"&&t.state==="grass"){if((game.mineSupplies.spore||0)<1){if(!silent)missing("🍄 Il te manque 1 spore de champignon. Achète-en dans Produire.");return false}game.mineSupplies.spore--;t.state="mushroom";t.startedAt=Date.now();changed=true}else if(game.selectedTool==="harvest"){mature(t);if(t.state==="ore"){let r=t.resource;game.stock[r]++;gainMastery("mine",1);missionProgress("mine",1);Object.assign(t,emptyTile());addXP(["diamond","ruby"].includes(r)?15:5);changed=true}else if(t.state==="mushready"){game.stock.mushroom++;gainMastery("mine",1);missionProgress("mine",1);Object.assign(t,emptyTile());addXP(5);changed=true}}}if(changed){save();if(!silent)renderAll()}return changed}
 function quick(kind){let old=game.selectedTool,count=0;game.selectedTool=kind;for(let y=0;y<FARM_SIZE;y++)for(let x=0;x<FARM_SIZE;x++)if(act(x,y,true))count++;game.selectedTool=old;msg(`Action de zone : ${count} case(s).`);save();renderAll()}
 function buySeed(c,q=1){let d=CROPS[c];if(!cropUnlocked(c))return missing(`🔒 ${d.name} se débloque au niveau ${d.level}.`);let cost=d.price*q;if(game.money<cost)return missing(`💰 Il manque ${cost-game.money} pièce(s) pour acheter ${q} graine(s) de ${d.name}.`);game.money-=cost;game.seeds[c]+=q;success(`${d.ready} +${q} graine(s) de ${d.name}.`);save();renderAll()}
 const SELL_PRICE={wheat:28,carrot:68,corn:140,eggs:85,milk:180,fish:240,wood:45,plank:110,stone:65,iron:180,diamond:1200,ruby:850,mushroom:160,flour:95,cheese:420,ingot:480};
@@ -742,14 +814,52 @@ function buyAnimal(kind){
  if(kind==="fish"&&zone().type!=="fishing")return missing("🎣 Va dans la Zone de pêche pour ajouter des poissons.");
  if(game.level<minLevel)return missing(`🔒 ${a?.name||"Animal"} : niveau ${minLevel}.`);
  if(["chicken","cow"].includes(kind)&&(!hasBuilding(b)||game[f]>=animalCap(b)))return missing("Achat impossible.");if(kind==="fish"&&game[f]>=12)return missing("🐟 Capacité maximale actuelle : 12 poissons.");if(["donkey","horse"].includes(kind)&&game[f])return missing(`✓ ${a?.name||"Animal"} déjà possédé.`);if(game.money<p)return missing("Achat impossible.");
+ production();
+ if(!game[f]){
+  const clocks={chicken:"lastEggAt",cow:"lastMilkAt",sheep:"lastWoolAt",goat:"lastGoatMilkAt",pig:"lastTruffleAt",fish:"lastFishAt"};
+  if(clocks[kind])game[clocks[kind]]=Date.now();
+  if(b&&game.fedWork)delete game.fedWork[b];
+ }
  game.money-=p;if(["donkey","horse"].includes(kind))game[f]=true;else game[f]++;save();renderAll();if(activePanel==="manage")renderAnimals();success(`${e} Animal ajouté.`);
 }
-function feed(kind){let crop=kind==="stable"?"wheat":"corn";if(game.stock[crop]<1)return missing(`🍽️ Ressource manquante : 1 ${CROPS[crop].name}.`);let now=Date.now(),wasStopped=(game.fedUntil[kind]||0)<=now;game.stock[crop]--;game.fedUntil[kind]=Math.max(now,game.fedUntil[kind]||0)+FEED_MS;if(wasStopped){if(kind==="coop")game.lastEggAt=now;if(kind==="stable")game.lastMilkAt=now;if(kind==="pond")game.lastFishAt=now}save();renderAll()}
+function feed(kind){
+ const crop=kind==="stable"?"wheat":"corn";
+ if(game.stock[crop]<1)return missing(`🍽️ Ressource manquante : 1 ${CROPS[crop].name}.`);
+ tickFedAnimals();
+ const now=Date.now();game.stock[crop]--;
+ game.fedUntil[kind]=Math.max(now,game.fedUntil[kind]||0)+FEED_MS;
+ save();renderAll();
+}
 function makeFeed(){return makeMillRecipe("feed")}
 function autoFeedTick(){if(!game.autoFeed||!hasBuilding("mill")||game.stock.feed<=0)return;for(const k of["coop","stable","pond"])if(hasBuilding(k)&&(game.fedUntil[k]||0)-Date.now()<10000&&game.stock.feed>0){game.stock.feed--;game.fedUntil[k]=Date.now()+FEED_MS}}
 function animalPassiveTime(ms){return game.horseOwned?Math.round(ms*.95):ms}
-function production(){autoFeedTick();let now=Date.now();game.livestockReady=game.livestockReady||{eggs:0,milk:0,fish:0};function tick(b,count,clock,interval,stock){if(!hasBuilding(b)||count<=0||now>=(game.fedUntil[b]||0))return;let cycles=Math.floor((now-game[clock])/interval);if(cycles>0){if(stock==="eggs"||stock==="milk")game.livestockReady[stock]=(game.livestockReady[stock]||0)+cycles*count;else game.stock[stock]+=cycles*count;game[clock]+=cycles*interval;save()}}tick("coop",game.chickens,"lastEggAt",animalPassiveTime((lockedAnimal("chicken")?.timeMin||15)*60*1000),"eggs");
-tick("stable",game.cows,"lastMilkAt",animalPassiveTime((lockedAnimal("cow")?.timeMin||30)*60*1000),"milk");
+function tickFedAnimals(now=Date.now()){
+ let produced=false;
+ game.livestockReady=game.livestockReady||{};
+ const timers=game.fedWork||(game.fedWork={});
+ for(const [b,count,clock,kind,product] of [["coop",game.chickens,"lastEggAt","chicken","eggs"],["stable",game.cows,"lastMilkAt","cow","milk"]]){
+  if(!hasBuilding(b)||count<=0){delete timers[b];continue}
+  const limit=Number(game.fedUntil[b])||0;
+  const period=animalPassiveTime(lockedAnimal(kind).timeMin*60000);
+  const oldStart=Number(game[clock])||now;
+  const t=timers[b]||(timers[b]={checked:Math.min(now,oldStart),elapsed:0});
+  if(now<t.checked)continue;
+  const elapsed=Math.max(0,Math.min(now,limit)-t.checked);
+  t.checked=now;t.elapsed+=elapsed;
+  const n=Math.floor(t.elapsed/period);
+  if(n>0){t.elapsed-=n*period;game.livestockReady[product]=(game.livestockReady[product]||0)+n*count;game[clock]=now;produced=true}
+ }
+ if(produced)save();
+}
+function feedStatus(b){
+ const kind=b==="coop"?"chicken":"cow",left=(game.fedUntil[b]||0)-Date.now();
+ const seconds=left>0?`Ration : ${formatTime(left)}`:"En pause";
+ const interval=animalPassiveTime(lockedAnimal(kind).timeMin*60000);
+ const elapsed=Math.min(interval,game.fedWork?.[b]?.elapsed||0);
+ return `${seconds} · Cycle ${Math.floor(elapsed/60000)} / ${Math.round(interval/60000)} min`;
+}
+function production(){const now=Date.now();tickFedAnimals(now);autoFeedTick();
+ game.livestockReady=game.livestockReady||{eggs:0,milk:0,fish:0};
 function freeAnimalTick(count,clock,kind,stock){if(count<=0)return;let interval=animalPassiveTime((lockedAnimal(kind)?.timeMin||60)*60000),cycles=Math.floor((now-(game[clock]||now))/interval);if(cycles>0){game.livestockReady[stock]=(game.livestockReady[stock]||0)+cycles*count;game[clock]=(game[clock]||now)+cycles*interval;save()}}
 freeAnimalTick(game.sheep||0,"lastWoolAt","sheep","wool");freeAnimalTick(game.goats||0,"lastGoatMilkAt","goat","goatMilk");freeAnimalTick(game.pigs||0,"lastTruffleAt","pig","truffle");
 if(game.fishCount>0){
@@ -759,9 +869,14 @@ if(game.fishCount>0){
 }}
 function livestockInfo(kind){return {chicken:{b:"coop",stock:"eggs",clock:"lastEggAt",interval:(lockedAnimal("chicken")?.timeMin||15)*60000,emoji:"🥚",label:"Œufs",animal:"Poule",animalEmoji:"🐔",xp:4,count:"chickens",fed:true},cow:{b:"stable",stock:"milk",clock:"lastMilkAt",interval:(lockedAnimal("cow")?.timeMin||30)*60000,emoji:"🥛",label:"Lait",animal:"Vache",animalEmoji:"🐄",xp:6,count:"cows",fed:true},sheep:{b:null,stock:"wool",clock:"lastWoolAt",interval:(lockedAnimal("sheep")?.timeMin||90)*60000,emoji:"🧶",label:"Laine",animal:"Mouton",animalEmoji:"🐑",xp:8,count:"sheep",fed:false},goat:{b:null,stock:"goatMilk",clock:"lastGoatMilkAt",interval:(lockedAnimal("goat")?.timeMin||60)*60000,emoji:"🥛",label:"Lait de chèvre",animal:"Chèvre",animalEmoji:"🐐",xp:9,count:"goats",fed:false},pig:{b:null,stock:"truffle",clock:"lastTruffleAt",interval:(lockedAnimal("pig")?.timeMin||180)*60000,emoji:"🍄",label:"Truffes",animal:"Cochon",animalEmoji:"🐖",xp:12,count:"pigs",fed:false}}[kind]}
 function collectLivestock(kind){production();let i=livestockInfo(kind),q=Math.max(0,game.livestockReady?.[i.stock]||0);if(!q)return missing(`${i.emoji} Rien à collecter pour le moment.`);game.stock[i.stock]=(game.stock[i.stock]||0)+q;game.livestockReady[i.stock]=0;gainMastery("animal",q);missionProgress("animal",q);addXP(q*i.xp);save();renderAll();closeContextActions();success(`${i.emoji} ${i.label} ×${q} ajouté${q>1?"s":""} au Stock.`)}
-function openLivestockContext(kind){production();let i=livestockInfo(kind);if(!i)return;let ready=Math.max(0,game.livestockReady?.[i.stock]||0),count=game[i.count]||0,now=Date.now();contextActions.innerHTML="";contextOverlay.classList.remove("hidden");let title=document.createElement("strong");title.className="context-title";title.textContent=`${i.animalEmoji} ${i.animal} · ${i.label}`;contextActions.appendChild(title);if(ready>0)contextButton(`${i.emoji} Collecter ${ready}`,()=>collectLivestock(kind));if(i.fed&&!(game.fedUntil[i.b]||0)>now)contextButton("😴 Production arrêtée · nourrir dans Gestion",()=>{},true);else{let left=Math.max(0,i.interval-(now-(game[i.clock]||now)));contextButton(`⏳ Prochaine production · ${formatTime(left)}`,()=>{},true)}contextButton(`${i.animalEmoji} ${count} · ${ready} prêt${ready>1?"s":""}`,()=>{},true);contextButton("✕ Fermer",closeContextActions)}
+function openLivestockContext(kind){production();let i=livestockInfo(kind);if(!i)return;let ready=Math.max(0,game.livestockReady?.[i.stock]||0),count=game[i.count]||0,now=Date.now();contextActions.innerHTML="";contextOverlay.classList.remove("hidden");let title=document.createElement("strong");title.className="context-title";title.textContent=`${i.animalEmoji} ${i.animal} · ${i.label}`;contextActions.appendChild(title);if(ready>0)contextButton(`${i.emoji} Collecter ${ready}`,()=>collectLivestock(kind));if(i.fed)contextButton(feedStatus(i.b),()=>{},true);else{let left=Math.max(0,animalPassiveTime(i.interval)-(now-(game[i.clock]||now)));contextButton(`⏳ Prochaine production · ${formatTime(left)}`,()=>{},true)}contextButton(`${i.animalEmoji} ${count} · ${ready} prêt${ready>1?"s":""}`,()=>{},true);contextButton("✕ Fermer",closeContextActions)}
 function feedPct(k){return Math.max(0,Math.min(100,((game.fedUntil[k]||0)-Date.now())/FEED_MS*100))}
-function upgradeCost(k,lv){return UPGRADE_RESOURCE_COSTS[k]?.[lv]||null}
+// Rangs déjà prévus par le tableau maître pour les ateliers avancés.
+const WORKSHOP_UPGRADE_MATERIALS={
+ 1:{plank:14,stone:16},2:{plank:24,stone:24,iron:6},
+ 3:{plank:38,stone:36,iron:12},4:{plank:55,iron:22,diamond:1}
+};
+function upgradeCost(k,lv){return UPGRADE_RESOURCE_COSTS[k]?.[lv]||(PRODUCTION_LEVEL_UNLOCKS[k]?WORKSHOP_UPGRADE_MATERIALS[lv]:null)||null}
 function resourceCostText(cost){return Object.entries(cost||{}).map(([r,q])=>`${RESOURCE_ICONS[r]||"📦"} ${q}`).join(" · ")}
 function missingUpgradeResources(cost){return Object.entries(cost||{}).filter(([r,q])=>(game.stock[r]||0)<q).map(([r,q])=>`${RESOURCE_ICONS[r]||r} ${q-(game.stock[r]||0)}`).join(" · ")}
 function upgrade(k){let lv=zoneBLevel(k);if(!lv)return msg("Bâtiment absent de cette parcelle.");let required=PRODUCTION_LEVEL_UNLOCKS[k]?.[lv];if(required&&game.level<required)return msg(`🔒 Niveau ${required} requis pour améliorer ${BUILDINGS[k]?.name||"ce bâtiment"}.`);if(lv>=BUILDING_MAX_LEVEL)return msg("⭐ Niveau maximum actuel. Les paliers Étoiles sont réservés pour une future évolution.");let cost=upgradeCost(k,lv);if(!cost)return msg("Cette amélioration n’est pas encore configurée.");let miss=missingUpgradeResources(cost);if(miss)return missing(`📦 Ressources manquantes : ${miss}.`);for(const[r,q]of Object.entries(cost))game.stock[r]-=q;zone().buildingLevels=zone().buildingLevels||{};zone().buildingStars=zone().buildingStars||{};zone().buildingLevels[k]=lv+1;if(zone().buildingStars[k]==null)zone().buildingStars[k]=0;msg(`⬆️ ${BUILDINGS[k].name} passe niveau ${lv+1}.`);save();renderAll()}
@@ -779,7 +894,7 @@ function expandCurrent(){
 function travel(k){if(!game.zones[k].unlocked)return unlockZone(k);closeContextActions();game.currentZone=k;game.moveSource=null;playerStartForZone();closeMap();msg(`🗺️ Déplacement : ${ZONES[k].name}.`);save();renderAll()}
 function unlockZone(k){let d=ZONES[k],z=game.zones[k];if(game.level<(d.level||1))return missing(`🔒 ${d.name} se débloque au niveau ${d.level}.`);if(game.money<d.cost)return missing(`💰 Il manque ${d.cost-game.money} pièce(s) pour débloquer cette zone.`);game.money-=d.cost;z.unlocked=true;if(d.type==="free")return chooseFree(k);travel(k)}
 
-const DOMAIN_CARD_BACKGROUNDS={"main": "farm_main_reference.png", "production": "production-zone-01.png", "prairie": "prairie-zone-01.png", "forest": "fond_bois.png", "mine": "fond_mine.png", "livestock": "livestock-zone-01.png", "fishing":"fishing-zone-01.png"};
+const DOMAIN_CARD_BACKGROUNDS={"main": "farm_main_reference.png", "production": "production-zone-01.png", "prairie": "prairie-zone-01.png", "forest": "fond_bois.png", "mine": "fond_mine.png", "livestock": "livestock-zone-01.png", "fishing":"fishing-zone-01.png",city:"city-zone-01.png",freeA:"prairie-zone-01.png",freeB:"prairie-zone-01.png"};
 function openMap(){if(typeof closeGameModal==="function"&&typeof modal!=="undefined"&&!modal.classList.contains("hidden"))closeGameModal();renderMap();document.getElementById("map-modal").classList.remove("hidden");document.body.classList.add("modal-open")}function closeMap(){document.getElementById("map-modal").classList.add("hidden");document.body.classList.remove("modal-open")
  document.querySelectorAll("[data-zone]").forEach(card=>{
    const key=card.dataset.zone;
@@ -790,7 +905,7 @@ function openMap(){if(typeof closeGameModal==="function"&&typeof modal!=="undefi
    }
  });
 }
-function renderMap(){document.getElementById("map-zones").innerHTML=Object.entries(ZONES).map(([k,d])=>{let z=game.zones[k],locked=!z.unlocked,spec=z.type==="free"?"À spécialiser":z.type==="farm"?"Zone agricole":z.type==="production"?"Bâtiments & transformations":z.type==="livestock"?"Élevage & animaux":z.type==="forest"?"Bois & ressources":"Mine & champignons";return `<button class="zone-card ${game.currentZone===k?"current":""} ${locked?"locked-zone":""}" data-zone="${k}"><h3>${locked?"🔒":d.emoji} ${d.name}</h3><p>${spec} · ${z.size}×${z.size}</p><p>${locked?`Niv.${d.level||1} · ${d.cost}💰`:"Voyager vers cette zone."}</p></button>`}).join("");document.querySelectorAll("[data-zone]").forEach(b=>b.onclick=()=>travel(b.dataset.zone))}
+function renderMap(){document.getElementById("map-zones").innerHTML=Object.entries(ZONES).map(([k,d])=>{let z=game.zones[k],locked=!z.unlocked,spec=z.type==="free"?"À spécialiser":z.type==="farm"?"Zone agricole":z.type==="production"?"Bâtiments & transformations":z.type==="livestock"?"Élevage & animaux":z.type==="forest"?"Bois & ressources":z.type==="fishing"?"Poissons & collecte":z.type==="city"?"Marchés & commerces":"Mine & champignons";return `<button class="zone-card ${game.currentZone===k?"current":""} ${locked?"locked-zone":""}" data-zone="${k}"><h3>${locked?"🔒":d.emoji} ${d.name}</h3><p>${spec} · ${z.size}×${z.size}</p><p>${locked?`Niv.${d.level||1} · ${d.cost}💰`:"Voyager vers cette zone."}</p></button>`}).join("");document.querySelectorAll("[data-zone]").forEach(b=>b.onclick=()=>travel(b.dataset.zone))}
 function chooseFree(k){document.getElementById("map-zones").innerHTML=`<div class="spec-wrap"><h3>Choisis la spécialisation de ${ZONES[k].name}</h3><button class="zone-card" data-spec="farm"><h3>🌾 Nouveau champ</h3><p>Agriculture, bâtiments et élevage.</p></button><button class="zone-card" data-spec="forest"><h3>🌲 Nouveau bois</h3><p>Arbres, bois et scierie.</p></button><button class="zone-card" data-spec="mine"><h3>⛏️ Nouvelle mine</h3><p>Minerais et champignons.</p></button></div>`;document.querySelectorAll("[data-spec]").forEach(b=>b.onclick=()=>{game.zones[k].type=b.dataset.spec;game.zones[k].farm=emptyFarm();closeContextActions();game.currentZone=k;save();closeMap();renderAll()})}
 function installLivestockBuilding(k){
  if(zone().type!=="livestock")return missing("🐾 Ce bâtiment s’installe dans la Zone d’élevage.");
@@ -816,7 +931,7 @@ function renderBuild(){
  }else if(zone().type==="livestock"){
    if(tabs)tabs.style.display="none";
    const entries=[["coop",BUILDINGS.coop],["stable",BUILDINGS.stable]];
-   box.innerHTML='<div class="zone-note">🐾 Installe ici les bâtiments d’élevage. Ils sont gratuits pendant la phase de test.</div>'+entries.map(([k,d])=>`<button class="choice" data-livestock-building="${k}" ${zoneHasBuilding(k)?"disabled":""}>${d.emoji} ${d.name}<br><small>${zoneHasBuilding(k)?"Déjà installé · niv."+zoneBLevel(k):"GRATUIT · niveau 1"}</small></button>`).join("");
+   box.innerHTML='<div class="zone-note">🐾 Installe gratuitement le poulailler ou l’étable de cette zone.</div>'+entries.map(([k,d])=>`<button class="choice" data-livestock-building="${k}" ${zoneHasBuilding(k)?"disabled":""}>${d.emoji} ${d.name}<br><small>${zoneHasBuilding(k)?"Déjà installé · niv."+zoneBLevel(k):"GRATUIT · niveau 1"}</small></button>`).join("");
  }else if(zone().type==="farm"){
    if(tabs)tabs.style.display="grid";
    if(buildSection)buildSection.querySelectorAll("[data-buildtab]").forEach(b=>b.classList.toggle("active",b.dataset.buildtab===game.buildTab));
@@ -830,7 +945,7 @@ function renderBuild(){
  box.querySelectorAll("[data-building]").forEach(b=>b.onclick=()=>{game.selectedBuilding=b.dataset.building;game.selectedTool="build";closeGameModal();msg(zone().type==="production"?`🏭 ${BUILDINGS[game.selectedBuilding].name} sélectionné : touche un emplacement libre.`:`🔨 ${BUILDINGS[game.selectedBuilding].name} sélectionné : touche une case verte libre.`);renderAll()});
  box.querySelectorAll("[data-livestock-building]").forEach(b=>b.onclick=()=>installLivestockBuilding(b.dataset.livestockBuilding));
 } 
-function renderAnimals(){let box=document.getElementById("animals");if(zone().type==="fishing"){let a=lockedAnimal("fish"),locked=game.level<(a?.level||9);box.innerHTML=`<div class="compact"><span>🐟 Poissons <b>${game.fishCount||0}/12</b></span><button class="mini" data-animal="fish" ${locked?"disabled":""}>${locked?`🔒 Niv. ${a?.level||9}`:`+ ${a?.price||500}💰`}</button></div><p class="hint">Production : ${a?.timeMin||30} min · collecte manuelle · 6 XP par poisson collecté.</p>`;box.querySelectorAll("[data-animal]").forEach(b=>b.onclick=()=>buyAnimal(b.dataset.animal));return}if(zone().type!=="livestock"){box.innerHTML='<p class="hint">🐾 Va dans la Zone d’élevage pour gérer les poules et les vaches, ou dans la Zone de pêche pour les poissons.</p>';return}let rows=[["coop","🐔","Poules","chickens","chicken",lockedAnimal("chicken")?.price||300],["stable","🐄","Vaches","cows","cow",lockedAnimal("cow")?.price||1200]];box.innerHTML=rows.map(([b,e,n,f,a,p])=>{if(!hasBuilding(b))return `<div class="compact"><span>${e} <b>${BUILDINGS[b].name}</b> requis pour les ${n.toLowerCase()}.</span><button class="mini" data-install-livestock="${b}">Installer GRATUIT</button></div>`;let pct=feedPct(b),food=b==="stable"?"🌾 blé":"🌽 maïs",unlock=lockedAnimal(a)?.level||1,locked=game.level<unlock;return `<div class="compact"><span>${e} ${n} <b>${game[f]}/${animalCap(b)}</b></span><button class="mini" data-animal="${a}" ${locked?"disabled":""}>${locked?`🔒 Niv. ${unlock}`:`+ ${p}💰`}</button></div><div class="feedbar"><i style="width:${pct}%"></i></div><div class="compact"><span>${pct?`🍽️ ${Math.ceil(((game.fedUntil[b]||0)-Date.now())/1000)} s`:"😴 Arrêt"}</span><button class="mini" data-feed="${b}">Nourrir (${food})</button></div>`}).join("");let extras=[["🐑","Moutons","sheep","sheep"],["🐐","Chèvres","goats","goat"],["🐖","Cochons","pigs","pig"]];box.insertAdjacentHTML("beforeend",extras.map(([e,n,f,a])=>{let d=lockedAnimal(a),locked=game.level<(d?.level||1);return `<div class="compact"><span>${e} ${n} <b>${game[f]||0}</b></span><button class="mini" data-animal="${a}" ${locked?"disabled":""}>${locked?`🔒 Niv. ${d?.level||1}`:`+ ${d?.price||0}💰`}</button></div><p class="hint">Production : ${d?.timeMin||0} min · collecte manuelle · ${a==="sheep"?8:(a==="goat"?9:12)} XP.</p>`}).join(""));box.insertAdjacentHTML("beforeend",[["🫏","Âne","donkey","donkeyOwned","+10 % capacité de stockage"],["🐎","Cheval","horse","horseOwned","+5 % vitesse de production animale"]].map(([e,n,a,f,bonus])=>{let d=lockedAnimal(a),locked=game.level<(d?.level||1),owned=!!game[f];return `<div class="compact"><span>${e} ${n} <b>${owned?"✓":""}</b></span><button class="mini" data-animal="${a}" ${locked||owned?"disabled":""}>${owned?"Possédé":(locked?`🔒 Niv. ${d?.level||1}`:`+ ${d?.price||0}💰`)}</button></div><p class="hint">Bonus passif unique : ${bonus}.</p>`}).join(""));box.querySelectorAll("[data-install-livestock]").forEach(b=>b.onclick=()=>installLivestockBuilding(b.dataset.installLivestock));box.querySelectorAll("[data-animal]").forEach(b=>b.onclick=()=>buyAnimal(b.dataset.animal));box.querySelectorAll("[data-feed]").forEach(b=>b.onclick=()=>feed(b.dataset.feed))}
+function renderAnimals(){let box=document.getElementById("animals");if(zone().type==="fishing"){let a=lockedAnimal("fish"),locked=game.level<(a?.level||9);box.innerHTML=`<div class="compact"><span>🐟 Poissons <b>${game.fishCount||0}/12</b></span><button class="mini" data-animal="fish" ${locked?"disabled":""}>${locked?`🔒 Niv. ${a?.level||9}`:`+ ${a?.price||500}💰`}</button></div><p class="hint">Production : ${a?.timeMin||30} min · collecte manuelle · 6 XP par poisson collecté.</p>`;box.querySelectorAll("[data-animal]").forEach(b=>b.onclick=()=>buyAnimal(b.dataset.animal));return}if(zone().type!=="livestock"){box.innerHTML='<p class="hint">🐾 Va dans la Zone d’élevage pour gérer les poules et les vaches, ou dans la Zone de pêche pour les poissons.</p>';return}let rows=[["coop","🐔","Poules","chickens","chicken",lockedAnimal("chicken")?.price||300],["stable","🐄","Vaches","cows","cow",lockedAnimal("cow")?.price||1200]];box.innerHTML=rows.map(([b,e,n,f,a,p])=>{if(!hasBuilding(b))return `<div class="compact"><span>${e} <b>${BUILDINGS[b].name}</b> requis pour les ${n.toLowerCase()}.</span><button class="mini" data-install-livestock="${b}">Installer GRATUIT</button></div>`;let pct=feedPct(b),food=b==="stable"?"🌾 blé":"🌽 maïs",unlock=lockedAnimal(a)?.level||1,locked=game.level<unlock;return `<div class="compact"><span>${e} ${n} <b>${game[f]}/${animalCap(b)}</b></span><button class="mini" data-animal="${a}" ${locked?"disabled":""}>${locked?`🔒 Niv. ${unlock}`:`+ ${p}💰`}</button></div><div class="feedbar" data-feed-meter="${b}"><i style="width:${pct}%"></i></div><div class="compact"><span data-feed-live="${b}">${feedStatus(b)}</span><button class="mini" data-feed="${b}">Nourrir (${food})</button></div>`}).join("");let extras=[["🐑","Moutons","sheep","sheep"],["🐐","Chèvres","goats","goat"],["🐖","Cochons","pigs","pig"]];box.insertAdjacentHTML("beforeend",extras.map(([e,n,f,a])=>{let d=lockedAnimal(a),locked=game.level<(d?.level||1);return `<div class="compact"><span>${e} ${n} <b>${game[f]||0}</b></span><button class="mini" data-animal="${a}" ${locked?"disabled":""}>${locked?`🔒 Niv. ${d?.level||1}`:`+ ${d?.price||0}💰`}</button></div><p class="hint">Production : ${d?.timeMin||0} min · collecte manuelle · ${a==="sheep"?8:(a==="goat"?9:12)} XP.</p>`}).join(""));box.insertAdjacentHTML("beforeend",[["🫏","Âne","donkey","donkeyOwned","+10 % capacité de stockage"],["🐎","Cheval","horse","horseOwned","+5 % vitesse de production animale"]].map(([e,n,a,f,bonus])=>{let d=lockedAnimal(a),locked=game.level<(d?.level||1),owned=!!game[f];return `<div class="compact"><span>${e} ${n} <b>${owned?"✓":""}</b></span><button class="mini" data-animal="${a}" ${locked||owned?"disabled":""}>${owned?"Possédé":(locked?`🔒 Niv. ${d?.level||1}`:`+ ${d?.price||0}💰`)}</button></div><p class="hint">Bonus passif unique : ${bonus}.</p>`}).join(""));box.querySelectorAll("[data-install-livestock]").forEach(b=>b.onclick=()=>installLivestockBuilding(b.dataset.installLivestock));box.querySelectorAll("[data-animal]").forEach(b=>b.onclick=()=>buyAnimal(b.dataset.animal));box.querySelectorAll("[data-feed]").forEach(b=>b.onclick=()=>feed(b.dataset.feed))}
 function renderProduction(){let box=document.getElementById("production");
 if(zone().type==="forest"){
  let lv=bLevel("sawmill"),yieldN=lv?2+lv:0;
@@ -844,10 +959,10 @@ if(zone().type==="forest"){
 let p=document.getElementById("make-plank");if(p)p.onclick=()=>{let lv=bLevel("sawmill");if(game.stock.wood>=2){game.stock.wood-=2;game.stock.plank+=2+lv;save();renderAll()}else missing(`🪵 Ressource manquante : ${2-game.stock.wood} bois.`)};
 let a=document.getElementById("toggle-auto");if(a)a.onclick=()=>{game.autoFeed=!game.autoFeed;save();renderAll()};document.querySelectorAll("[data-mill-recipe]").forEach(b=>b.onclick=()=>makeMillRecipe(b.dataset.millRecipe));let saw=bLevel("sawmill"),prod=document.getElementById("production");if(prod&&saw){let names={wood:"🪵 bois",plank:"🪵 planches",oil:"🫙 huile",beam:"🪵 poutres",treatedWood:"🪵 bois traités"},outs={plank:"🪵 planches",beam:"🪵 poutres",treatedWood:"🪵 bois traités",reinforcedPlank:"🪵 planches renforcées"};let buttons=SAWMILL_RECIPES_V1.map(r=>{let locked=saw<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${names[k]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${outs[k]||k}`).join(" + ");return `<button data-sawmill-recipe="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Scierie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");prod.insertAdjacentHTML("beforeend",`<h3>🪚 Scierie niv.${saw}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-sawmill-recipe]").forEach(b=>b.onclick=()=>makeSawmillRecipe(b.dataset.sawmillRecipe));}let dl=bLevel("laiterie"),prodD=document.getElementById("production");if(prodD&&dl){let names={milk:"🥛 lait",strawberry:"🍓 fraise",cream:"🥛 crème",butter:"🧈 beurre"},outs={cream:"🥛 crème",butter:"🧈 beurre",yogurt:"🥛 yaourts",premiumCream:"🥛 crèmes premium",dairyAssortment:"🧺 assortiment laitier"};let buttons=DAIRY_RECIPES_V1.map(r=>{let locked=dl<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${names[k]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${outs[k]||k}`).join(" + ");return `<button data-dairy-recipe="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Laiterie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");prodD.insertAdjacentHTML("beforeend",`<h3>🥛 Laiterie niv.${dl}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-dairy-recipe]").forEach(b=>b.onclick=()=>makeDairyRecipe(b.dataset.dairyRecipe));}let p24=bLevel("atelierMenuiserie"),box24=document.getElementById("production");if(box24&&p24){let buttons=CARPENTRY_RECIPES_V1.map(r=>{let locked=p24<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p24="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Atelier de menuiserie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box24.insertAdjacentHTML("beforeend",`<h3>🪚 Atelier de menuiserie niv.${p24}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p24]").forEach(b=>b.onclick=()=>makePack24Recipe(b.dataset.p24));}let p23=bLevel("pepiniere"),box23=document.getElementById("production");if(box23&&p23){let buttons=NURSERY_RECIPES_V1.map(r=>{let locked=p23<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p23="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Pépinière niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box23.insertAdjacentHTML("beforeend",`<h3>🌳 Pépinière niv.${p23}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p23]").forEach(b=>b.onclick=()=>makePack23Recipe(b.dataset.p23));}let p22=bLevel("serre"),box22=document.getElementById("production");if(box22&&p22){let buttons=GREENHOUSE_RECIPES_V1.map(r=>{let locked=p22<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p22="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Serre niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box22.insertAdjacentHTML("beforeend",`<h3>🌿 Serre niv.${p22}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p22]").forEach(b=>b.onclick=()=>makePack22Recipe(b.dataset.p22));}let p21=bLevel("distillerie"),box21=document.getElementById("production");if(box21&&p21){let buttons=DISTILLERY_RECIPES_V1.map(r=>{let locked=p21<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p21="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Distillerie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box21.insertAdjacentHTML("beforeend",`<h3>🧪 Distillerie niv.${p21}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p21]").forEach(b=>b.onclick=()=>makePack21Recipe(b.dataset.p21));}let p20=bLevel("boulangerie"),box20=document.getElementById("production");if(box20&&p20){let buttons=BAKERY_RECIPES_V1.map(r=>{let locked=p20<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p20="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Boulangerie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box20.insertAdjacentHTML("beforeend",`<h3>🥖 Boulangerie niv.${p20}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p20]").forEach(b=>b.onclick=()=>makePack20Recipe(b.dataset.p20));}let p19=bLevel("atelierArtisan"),box19=document.getElementById("production");if(box19&&p19){let buttons=CRAFT_RECIPES_V1.map(r=>{let locked=p19<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p19="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Atelier artisanal niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box19.insertAdjacentHTML("beforeend",`<h3>🧺 Atelier artisanal niv.${p19}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p19]").forEach(b=>b.onclick=()=>makePack19Recipe(b.dataset.p19));}let p18=bLevel("charbonniere"),box18=document.getElementById("production");if(box18&&p18){let buttons=CHARCOAL_RECIPES_V1.map(r=>{let locked=p18<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p18="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Charbonnière niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box18.insertAdjacentHTML("beforeend",`<h3>⚫ Charbonnière niv.${p18}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p18]").forEach(b=>b.onclick=()=>makePack18Recipe(b.dataset.p18));}let p17=bLevel("carriere"),box17=document.getElementById("production");if(box17&&p17){let buttons=QUARRY_RECIPES_V1.map(r=>{let locked=p17<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p17="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Carrière niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box17.insertAdjacentHTML("beforeend",`<h3>🪨 Carrière niv.${p17}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p17]").forEach(b=>b.onclick=()=>makePack17Recipe(b.dataset.p17));}let p16=bLevel("miellerie"),box16=document.getElementById("production");if(box16&&p16){let buttons=HONEY_RECIPES_V1.map(r=>{let locked=p16<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p16="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Miellerie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box16.insertAdjacentHTML("beforeend",`<h3>🍯 Miellerie niv.${p16}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p16]").forEach(b=>b.onclick=()=>makePack16Recipe(b.dataset.p16));}let p15=bLevel("forge"),box15=document.getElementById("production");if(box15&&p15){let buttons=FORGE_RECIPES_V1.map(r=>{let locked=p15<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p15="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Forge niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box15.insertAdjacentHTML("beforeend",`<h3>🔨 Forge niv.${p15}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p15]").forEach(b=>b.onclick=()=>makePack15Recipe(b.dataset.p15));}let p14=bLevel("atelierTextile"),box14=document.getElementById("production");if(box14&&p14){let buttons=TEXTILE_RECIPES_V1.map(r=>{let locked=p14<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p14="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Atelier textile niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box14.insertAdjacentHTML("beforeend",`<h3>🧵 Atelier textile niv.${p14}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p14]").forEach(b=>b.onclick=()=>makePack14Recipe(b.dataset.p14));}let p13=bLevel("sucrerie"),box13=document.getElementById("production");if(box13&&p13){let buttons=SUGAR_RECIPES_V1.map(r=>{let locked=p13<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p13="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Sucrerie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box13.insertAdjacentHTML("beforeend",`<h3>🍬 Sucrerie niv.${p13}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p13]").forEach(b=>b.onclick=()=>makePack13Recipe(b.dataset.p13));}let p12=bLevel("fromagerie"),box12=document.getElementById("production");if(box12&&p12){let buttons=CHEESE_RECIPES_V1.map(r=>{let locked=p12<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p12="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Fromagerie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box12.insertAdjacentHTML("beforeend",`<h3>🧀 Fromagerie niv.${p12}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p12]").forEach(b=>b.onclick=()=>makePack12Recipe(b.dataset.p12));}let p11=bLevel("huilerie"),box11=document.getElementById("production");if(box11&&p11){let buttons=OIL_RECIPES_V1.map(r=>{let locked=p11<r.level,need=Object.entries(r.ingredients).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + "),out=Object.entries(r.output).map(([k,q])=>`${q} ${STOCK_META[k]?.[1]||k}`).join(" + ");return `<button data-p11="${r.id}" ${locked?"disabled":""}>${locked?`🔒 Huilerie niv.${r.level} · `:""}${need} → ${out}</button>`}).join("");box11.insertAdjacentHTML("beforeend",`<h3>🫙 Huilerie niv.${p11}</h3><div class="recipe-list">${buttons}</div>`);document.querySelectorAll("[data-p11]").forEach(b=>b.onclick=()=>makePack11Recipe(b.dataset.p11));}document.querySelectorAll("[data-craft]").forEach(b=>b.onclick=()=>craft(b.dataset.craft))}
 function renderUpgrades(){let box=document.getElementById("upgrades");
-let keys=zone().type==="farm"?["coop","stable","pond"]:zone().type==="production"?Object.keys(BUILDINGS).filter(k=>BUILDINGS[k].production&&UPGRADE_RESOURCE_COSTS[k]):zone().type==="forest"?["sawmill"]:zone().type==="mine"?["miner"]:[];
+let keys=zone().type==="farm"?["coop","stable","pond"]:zone().type==="production"?Object.keys(BUILDINGS).filter(k=>BUILDINGS[k].production&&(UPGRADE_RESOURCE_COSTS[k]||PRODUCTION_LEVEL_UNLOCKS[k])):zone().type==="forest"?["sawmill"]:zone().type==="mine"?["miner"]:[];
 let present=keys.filter(k=>zoneHasBuilding(k));
 let terrain=size()<FARM_SIZE?`<div class="upgrade-row terrain-upgrade"><div class="compact"><span>🗺️ <b>Extension du terrain</b> · ${size()}×${size()}</span><button id="expand-from-manage" class="mini">🔓 ${EXPANSION_COSTS[size()]||20000}💰</button></div><div class="upgrade-effect">Débloque une nouvelle couronne de grandes parcelles 2×2 autour de la zone actuelle.</div></div>`:`<div class="upgrade-row terrain-upgrade"><div class="compact"><span>🗺️ <b>Terrain</b> · ${size()}×${size()}</span><b>MAX ⭐</b></div></div>`;
-let buildings=present.length?present.map(k=>{let lv=zoneBLevel(k),max=lv>=BUILDING_MAX_LEVEL,cost=max?null:upgradeCost(k,lv),effect=BUILDING_LEVEL_BENEFITS[k]?.[Math.max(0,lv-1)]||"Capacité / efficacité augmentée";return `<div class="upgrade-row"><div class="compact"><span>${BUILDINGS[k].emoji} <b>${BUILDINGS[k].name}</b> · niv.${lv}</span>${max?'<b>MAX ⭐ · paliers futurs prévus</b>':cost?`<button class="mini" data-upgrade="${k}">⬆️ ${resourceCostText(cost)}</button>`:'<span>À venir</span>'}</div><div class="upgrade-effect">${effect}</div></div>`}).join(""):'<p class="hint">Aucun bâtiment à améliorer sur cette parcelle.</p>';
+let buildings=present.length?present.map(k=>{let lv=zoneBLevel(k),max=lv>=BUILDING_MAX_LEVEL,cost=max?null:upgradeCost(k,lv),effect=BUILDING_LEVEL_BENEFITS[k]?.[Math.max(0,lv-1)]||"Capacité / efficacité augmentée";return `<div class="upgrade-row"><div class="compact"><span>${BUILDINGS[k].emoji} <b>${BUILDINGS[k].name}</b> · niv.${lv}</span>${max?'<b>Rang maximum</b>':cost?`<button class="mini" data-upgrade="${k}">⬆️ ${resourceCostText(cost)}</button>`:'<span>À venir</span>'}</div><div class="upgrade-effect">${effect}</div></div>`}).join(""):'<p class="hint">Aucun bâtiment à améliorer sur cette parcelle.</p>';
 box.innerHTML=terrain+buildings;
 let ex=document.getElementById("expand-from-manage");if(ex)ex.onclick=expandCurrent;
 document.querySelectorAll("[data-upgrade]").forEach(b=>b.onclick=()=>upgrade(b.dataset.upgrade))}
@@ -908,9 +1023,9 @@ function orderResourceUnlocked(k){
  if(k==="wheat")return cropUnlocked("wheat");
  if(k==="carrot")return cropUnlocked("carrot");
  if(k==="corn")return cropUnlocked("corn");
- if(k==="eggs")return hasBuilding("coop");
- if(k==="milk")return hasBuilding("stable");
- if(k==="fish")return hasBuilding("pond");
+ if(k==="eggs")return hasBuilding("coop")&&game.chickens>0;
+ if(k==="milk")return hasBuilding("stable")&&game.cows>0;
+ if(k==="fish")return game.fishCount>0&&game.zones.fishing.unlocked;
  if(k==="wood")return Object.values(game.zones).some(z=>z.unlocked&&z.type==="forest");
  if(k==="stone"||k==="mushroom")return Object.values(game.zones).some(z=>z.unlocked&&z.type==="mine");
  if(k==="flour")return hasBuilding("mill")&&bLevel("mill")>=2;
@@ -931,7 +1046,7 @@ function ensureOrders(){
   game.orders.push({id:Date.now()+Math.random(),items,reward:Math.round(base*1.5),xp:8+items.reduce((a,x)=>a+x.q*2,0)})
  }
 }
-function completeOrder(id){let o=game.orders.find(x=>x.id==id);if(!o)return;let miss=o.items.filter(x=>(game.stock[x.k]||0)<x.q);if(miss.length)return missing(`📋 Il manque : `+miss.map(x=>`${x.q-(game.stock[x.k]||0)} ${STOCK_META[x.k]?.[1]||x.k}`).join(", "));o.items.forEach(x=>game.stock[x.k]-=x.q);game.money+=o.reward;addXP(o.xp);game.orders=game.orders.filter(x=>x.id!=id);game.ordersDone=(game.ordersDone||0)+1;missionProgress("order",1);ensureOrders();save();renderAll();success(`📋 Commande livrée : +${o.reward}💰 +${o.xp} XP`)}
+function completeOrder(id){let o=game.orders.find(x=>x.id==id);if(!o)return;let miss=o.items.filter(x=>(game.stock[x.k]||0)<x.q);if(miss.length)return missing(`📋 Il manque : `+miss.map(x=>`${x.q-(game.stock[x.k]||0)} ${STOCK_META[x.k]?.[1]||x.k}`).join(", "));o.items.forEach(x=>game.stock[x.k]-=x.q);game.money+=o.reward;addXP(o.xp);game.orders=game.orders.filter(x=>x.id!=id);game.ordersDone=(game.ordersDone||0)+1;if(game.welcomeStep==="deliver")game.welcomeStep="done";missionProgress("order",1);ensureOrders();save();renderAll();success(`📋 Commande livrée : +${o.reward}💰 +${o.xp} XP`)}
 function renderOrders(){
  let b=document.getElementById("orders");if(!b)return;
  if(!Array.isArray(game.orders))game.orders=[];
@@ -951,21 +1066,23 @@ function claimMission(id){let m=game.missions.find(x=>x.id==id);if(!m||m.progres
 function lexiconEntries(){
  const out=[];
  const add=(e)=>out.push(e);
- for(const[k,d]of visibleCrops())add({key:k,group:"Cultures",name:d.name,img:`${ASSETS.crop[k]}04.png`,level:d.level,unlock:`Niveau ${d.level}`,obtain:`Acheter les graines puis cultiver à la Ferme principale.`,recipe:`Graine : ${d.price}💰 · pousse ${Math.round(d.time/60000)} min`,use:`Récolte vendable ${d.sell}💰/u et utilisée dans les commandes/améliorations.`});
+ for(const[k,d]of visibleCrops())add({key:k,group:"Cultures",name:d.name,img:`${ASSETS.crop[k]}04.png`,level:d.level,unlock:`Niveau ${d.level}`,obtain:`Acheter les graines puis cultiver à la Ferme principale.`,recipe:`Graine : ${d.price}💰 · pousse ${Math.round(d.time/60000)} min`,use:SELL_PRICE[k]?`Vente directe : ${SELL_PRICE[k]}💰/u. Aussi utilisée dans les commandes et améliorations.`:"Consulte les débouchés dans le stock."});
  const res={
+  apple:["Pomme",ORCHARD.appleTree.image,PRODUCTION_LEVEL_UNLOCKS.pepiniere[1],"Pépinière de rang 2.","Prépare un pommier, plante-le au Bois enchanté puis récolte ses fruits.","Jus et sirop."],
+  walnut:["Noix",ORCHARD.walnutTree.image,PRODUCTION_LEVEL_UNLOCKS.pepiniere[2],"Pépinière de rang 3.","Prépare un noyer, plante-le au Bois enchanté puis récolte ses fruits.","Huile de noix."],
   wood:["Bois",ASSETS.forest.tree,4,"Débloquer le Bois enchanté (niveau 4).","Planter un jeune plant puis couper l’arbre mûr dans le Bois enchanté.","Sert à la construction et à fabriquer des planches."],
   plank:["Planches","assets/buildings/production/scierie.png",4,"Bois enchanté + Scierie construite.","Dans Transformations : la Scierie transforme 2 bois en planches (rendement amélioré avec son niveau).","Matériau d’amélioration des bâtiments. L’icône 🪚 dans un coût désigne les planches."],
   stone:["Pierre",ASSETS.mine.stone,8,"Débloquer la Mine ancienne (niveau 8).","Acheter une charge d’extraction, lancer une extraction dans la Mine ancienne puis récolter.","Construction et amélioration des bâtiments."],
   iron:["Fer",ASSETS.mine.iron,8,"Débloquer la Mine ancienne (niveau 8).","Extraire puis récolter dans la Mine ancienne.","Améliorations avancées et fabrication de lingots."],
-  coal:["Charbon",ASSETS.mine.coal,20,"Niveau 20 requis.","Ressource naturelle préparée pour la Mine ancienne ; son taux d’extraction sera calibré avant activation.","Transformation et forge."],
+  coal:["Charbon",ASSETS.mine.coal,20,"Niveau 20 requis.","Disponible à la Mine ancienne à partir du niveau 20, puis aussi via la Charbonnière.","Transformation et forge."],
   diamond:["Diamant",ASSETS.mine.diamond,35,"Niveau 35 requis.","Ressource rare obtenue lors des extractions minières à partir du niveau 35.","Améliorations de haut niveau."],
   ruby:["Rubis",ASSETS.mine.ruby,40,"Niveau 40 requis.","Ressource rare obtenue lors des extractions minières à partir du niveau 40.","Améliorations avancées."],
   mushroom:["Champignon",ASSETS.mine.mushready,8,"Débloquer la Mine ancienne (niveau 8).","Acheter une spore, la cultiver dans la Mine ancienne puis récolter.","Vente et commandes."],
-  eggs:["Œufs","assets/animals/chicken/chicken_hen_white.png",3,"Poulailler et poules disponibles.","Nourrir les poules puis collecter les œufs dans la Zone d’élevage.","Vente, commandes et futures transformations."],
-  milk:["Lait","assets/animals/cow/cow_standing_01.png",1,"Zone d’élevage et vache disponibles.","Nourrir les vaches puis collecter le lait dans la Zone d’élevage.","Fromage, vente et commandes."],
-  flour:["Farine","assets/buildings/production/moulin.png",1,"Construire le Moulin.","Dans Transformations : 2 blés → 2 farines.","Améliorations, vente et transformations."],
-  cheese:["Fromage","assets/buildings/production/fromagerie.png",1,"Obtenir du lait puis accéder aux Transformations.","2 laits → 1 fromage.","Vente et commandes."],
-  ingot:["Lingot","assets/buildings/production/forge.png",8,"Obtenir du fer puis accéder aux Transformations.","2 fers → 1 lingot.","Fabrication et améliorations avancées."]
+  eggs:["Œufs","assets/animals/chicken/chicken_hen_white.png",7,"Zone d’élevage et poulailler requis.","Nourrir les poules puis collecter les œufs dans la Zone d’élevage.","Vente, commandes et transformations."],
+  milk:["Lait","assets/animals/cow/cow_standing_01.png",7,"Zone d’élevage et vache disponibles.","Nourrir les vaches puis collecter le lait dans la Zone d’élevage.","Fromage, vente et commandes."],
+  flour:["Farine","assets/buildings/production/moulin.png",5,"Moulin de rang 2 (niveau joueur 5).","Dans Transformations : 2 blés → 2 farines.","Améliorations, vente et transformations."],
+  cheese:["Fromage","assets/buildings/production/fromagerie.png",18,"Obtenir du lait puis accéder aux Transformations.","2 laits → 1 fromage.","Vente et commandes."],
+  ingot:["Lingot","assets/buildings/production/forge.png",22,"Obtenir du fer puis accéder aux Transformations.","À la Forge : 2 fers + 1 charbon → 1 lingot.","Fabrication et améliorations avancées."]
  };
  for(const[k,v]of Object.entries(res))add({key:k,group:"Matériaux & produits",name:v[0],img:v[1],level:v[2],unlock:v[3],obtain:v[4],recipe:"",use:v[5]});
  for(const[k,d]of Object.entries(BUILDINGS))if(d.img||ASSETS.buildings[k])add({key:k,group:"Bâtiments",name:d.name,img:d.img||(ASSETS.buildings[k]+"1.png"),level:d.level||1,unlock:`Niveau ${d.level||1} · achat ${d.price||0}💰`,obtain:d.kind==="production"?"À installer sur un emplacement de la Zone de production.":"À construire depuis le domaine.",recipe:"",use:`Améliorable jusqu’au niveau ${BUILDING_MAX_LEVEL}.`});
@@ -973,9 +1090,18 @@ function lexiconEntries(){
  return out
 }
 function openLexiconEntry(key){let e=lexiconEntries().find(x=>x.key===key);if(!e)return;let ov=document.createElement("div");ov.className="overlay lexicon-detail-overlay";ov.innerHTML=`<div class="window lexicon-detail-window"><div class="window-head"><h2>📖 ${e.name}</h2><button class="close">✕</button></div><div class="window-body"><div class="lexicon-detail-hero"><img src="${e.img}" alt="${e.name}"><div><b>${e.name}</b><p>🔓 ${e.unlock}</p></div></div><section><h4>📍 Comment l’obtenir</h4><p>${e.obtain}</p></section>${e.recipe?`<section><h4>🧰 Coût / recette</h4><p>${e.recipe}</p></section>`:""}<section><h4>🎯 À quoi ça sert</h4><p>${e.use}</p></section></div></div>`;document.body.appendChild(ov);ov.onclick=x=>{if(x.target===ov)ov.remove()};ov.querySelector('.close').onclick=()=>ov.remove()}
-function renderLexicon(){let box=document.getElementById("lexicon");if(!box)return;let entries=lexiconEntries(),groups=[...new Set(entries.map(e=>e.group))];box.innerHTML=`<p class="hint">Guide du domaine : découvre comment obtenir chaque matériau, ses conditions de déblocage et son utilité. Les éléments futurs indiquent quand ils deviennent accessibles.</p>`+groups.map(g=>`<h4>${g}</h4><div class="lexicon-grid">${entries.filter(e=>e.group===g).map(e=>`<button type="button" class="lexicon-card ${game.level>=e.level?"":"locked"}" data-lexicon="${e.key}"><img src="${e.img}" alt="${e.name}"><div><b>${e.name}</b><small>${game.level>=e.level?`🔓 ${e.unlock}`:`🔒 ${e.unlock}`}</small><small>${e.obtain}</small></div></button>`).join("")}</div>`).join("");box.querySelectorAll('[data-lexicon]').forEach(b=>b.onclick=()=>openLexiconEntry(b.dataset.lexicon))}
+let albumView="all";
+function renderLexicon(){
+ const box=document.getElementById("lexicon");if(!box)return;
+ const all=lexiconEntries();
+ const entries=albumView==="available"?all.filter(e=>game.level>=e.level):all;
+ const groups=[...new Set(entries.map(e=>e.group))];
+ box.innerHTML=`<div class="album-filter"><button type="button" class="choice" data-album="all" aria-pressed="${albumView==="all"}">Tout</button><button type="button" class="choice" data-album="available" aria-pressed="${albumView==="available"}">Mon niveau</button><small>${entries.length} fiches</small></div>`+groups.map(g=>`<h4>${g}</h4><div class="lexicon-grid">${entries.filter(e=>e.group===g).map(e=>`<button type="button" class="lexicon-card ${game.level>=e.level?"":"locked"}" data-lexicon="${e.key}"><img loading="lazy" src="${e.img}" alt=""><div><b>${e.name}</b><small>${game.level>=e.level?"":"🔒 "}Niv. ${e.level}</small></div></button>`).join("")}</div>`).join("");
+ box.querySelectorAll("[data-lexicon]").forEach(b=>b.onclick=()=>openLexiconEntry(b.dataset.lexicon));
+ box.querySelectorAll("[data-album]").forEach(b=>b.onclick=()=>{albumView=b.dataset.album;renderLexicon();box.querySelector(`[data-album="${albumView}"]`)?.focus()});
+}
 function renderVisualOptions(){let box=document.getElementById("visual-options");if(!box)return;let mode=game.dayNightMode||"auto";box.innerHTML=`<p class="hint">Le cycle est uniquement visuel : il ne modifie ni les cultures, ni les animaux, ni les timers.</p><div class="visual-mode-grid"><button data-daymode="auto" class="choice ${mode==="auto"?"active":""}">🕒 Automatique<br><small>Heure locale de l’appareil</small></button><button data-daymode="day" class="choice ${mode==="day"?"active":""}">☀️ Toujours jour</button><button data-daymode="night" class="choice ${mode==="night"?"active":""}">🌙 Toujours nuit</button></div>`;box.querySelectorAll("[data-daymode]").forEach(b=>b.onclick=()=>{game.dayNightMode=b.dataset.daymode;save();applyDayNight();renderVisualOptions();success("🌗 Affichage mis à jour.")})}
-function renderProgression(){let b=document.getElementById("progression");if(!b)return;ensureMissions();b.innerHTML=`<h4>Maîtrises</h4><div class="mastery-grid">${Object.entries(MASTERY_META).map(([k,m])=>`<div>${m[0]} <b>${m[1]} niv.${masteryLevel(k)}</b><small>${game.mastery[k]||0} pts</small></div>`).join("")}</div><h4>Objectifs</h4>`+game.missions.map(m=>`<div class="mission-row"><span><b>${m.label}</b><small>${m.progress||0}/${m.goal}</small></span><button data-mission="${m.id}" ${(m.progress||0)<m.goal?"disabled":""}>Réclamer ${m.reward}💰</button></div>`).join("");b.querySelectorAll("[data-mission]").forEach(x=>x.onclick=()=>claimMission(x.dataset.mission))}
+function renderProgression(){let b=document.getElementById("progression");if(!b)return;ensureMissions();b.innerHTML=nextUnlocks()+`<h4>Maîtrises</h4><div class="mastery-grid">${Object.entries(MASTERY_META).map(([k,m])=>`<div>${m[0]} <b>${m[1]} niv.${masteryLevel(k)}</b><small>${game.mastery[k]||0} pts</small></div>`).join("")}</div><h4>Objectifs</h4>`+game.missions.map(m=>`<div class="mission-row"><span><b>${m.label}</b><small>${m.progress||0}/${m.goal}</small></span><button data-mission="${m.id}" ${(m.progress||0)<m.goal?"disabled":""}>Réclamer ${m.reward}💰</button></div>`).join("");b.querySelectorAll("[data-mission]").forEach(x=>x.onclick=()=>claimMission(x.dataset.mission))}
 function makeMillRecipe(id){let r=MILL_RECIPES_V1.find(x=>x.id===id),lv=bLevel("mill");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Il faut construire le Moulin.");if(lv<r.level)return msg(`🔒 Moulin niveau ${r.level} requis.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`⚙️ Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`⚙️ ${r.name} produit.`)}
 function makeSawmillRecipe(id){let r=SAWMILL_RECIPES_V1.find(x=>x.id===id),lv=bLevel("sawmill");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Il faut construire la Scierie.");if(lv<r.level)return msg(`🔒 Scierie niveau ${r.level} requise.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🪵 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`🪵 ${r.name} produit.`)}
 function makeDairyRecipe(id){let r=DAIRY_RECIPES_V1.find(x=>x.id===id),lv=bLevel("laiterie");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Il faut construire la Laiterie.");if(lv<r.level)return msg(`🔒 Laiterie niveau ${r.level} requise.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🥛 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`🥛 ${r.name} produit.`)}
@@ -991,17 +1117,73 @@ function makePack19Recipe(id){let r=CRAFT_RECIPES_V1.find(x=>x.id===id),lv=bLeve
 function makePack20Recipe(id){let r=BAKERY_RECIPES_V1.find(x=>x.id===id),lv=bLevel("boulangerie");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Bâtiment requis : Boulangerie.");if(lv<r.level)return msg(`🔒 Boulangerie niveau ${r.level} requis.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🥖 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`🥖 ${r.name} produit.`)}
 function makePack21Recipe(id){let r=DISTILLERY_RECIPES_V1.find(x=>x.id===id),lv=bLevel("distillerie");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Bâtiment requis : Distillerie.");if(lv<r.level)return msg(`🔒 Distillerie niveau ${r.level} requis.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🧪 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`🧪 ${r.name} produit.`)}
 function makePack22Recipe(id){let r=GREENHOUSE_RECIPES_V1.find(x=>x.id===id),lv=bLevel("serre");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Bâtiment requis : Serre.");if(lv<r.level)return msg(`🔒 Serre niveau ${r.level} requis.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🌿 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`🌿 ${r.name} produit.`)}
-function makePack23Recipe(id){let r=NURSERY_RECIPES_V1.find(x=>x.id===id),lv=bLevel("pepiniere");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Bâtiment requis : Pépinière.");if(lv<r.level)return msg(`🔒 Pépinière niveau ${r.level} requis.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🌳 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`🌳 ${r.name} produit.`)}
+function makePack23Recipe(id){let r=NURSERY_RECIPES_V1.find(x=>x.id===id),lv=bLevel("pepiniere");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Bâtiment requis : Pépinière.");if(lv<r.level)return msg(`🔒 Pépinière niveau ${r.level} requis.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🌳 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(["appleTree","walnutTree"].includes(id)?`🌳 ${r.name} prêt à planter au Bois enchanté.`:`🌳 ${r.name} produit.`)}
 function makePack24Recipe(id){let r=CARPENTRY_RECIPES_V1.find(x=>x.id===id),lv=bLevel("atelierMenuiserie");if(!r)return msg("Recette inconnue.");if(!lv)return msg("Bâtiment requis : Atelier de menuiserie.");if(lv<r.level)return msg(`🔒 Atelier de menuiserie niveau ${r.level} requis.`);let miss=Object.entries(r.ingredients).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`🪚 Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(const[k,q]of Object.entries(r.ingredients))game.stock[k]-=q;for(const[k,q]of Object.entries(r.output))game.stock[k]=(game.stock[k]||0)+q;save();renderAll();success(`🪚 ${r.name} produit.`)}
 function craft(kind){let recipes={flour:{need:{wheat:2},out:2,label:"🥣 Farine"},cheese:{need:{milk:2},out:1,label:"🧀 Fromage"},ingot:{need:{iron:2},out:1,label:"🔩 Lingot"}}[kind];if(!recipes)return;let miss=Object.entries(recipes.need).filter(([k,q])=>(game.stock[k]||0)<q);if(miss.length)return missing(`⚙️ Il manque : `+miss.map(([k,q])=>`${q-(game.stock[k]||0)} ${STOCK_META[k]?.[1]||k}`).join(", "));for(let[k,q]of Object.entries(recipes.need))game.stock[k]-=q;game.stock[kind]+=recipes.out;save();renderAll();success(`${recipes.label} +${recipes.out}`)}
 function renderArrange(){let box=document.getElementById("arrange-catalog");if(!box)return;let groups=[];box.innerHTML=`<div class="arrange-actions arrange-tools"><button id="arrange-move" class="choice">✋ Déplacer<br><small>Cultures, bâtiments et décors</small></button><button id="arrange-rotate" class="choice">🔄 Tourner<br><small>Rotation de 90°</small></button><button id="arrange-delete" class="choice danger-soft">🗑️ Supprimer<br><small>Décors et animaux placés</small></button></div>`+groups.map(g=>`<h4>${g}</h4><div class="decor-grid">`+Object.entries(DECORS).filter(([,d])=>d.group===g).map(([k,d])=>{let locked=game.level<d.level;return `<button class="decor-choice ${locked?"locked-choice":""}" data-decor="${k}" ${locked?"disabled":""}><img src="${d.img}" alt=""><span><b>${d.name}</b><small>${locked?`🔒 Niveau ${d.level}`:`${d.price}💰 · niv.${d.level}`}</small></span></button>`}).join("")+`</div>`).join("");let mode=(id,tool,text)=>{let b=document.getElementById(id);if(b)b.onclick=()=>{game.selectedTool=tool;closeGameModal();msg(text);renderAll()}};mode("arrange-move","move","✋ Choisis l’élément à déplacer.");mode("arrange-rotate","rotate","🔄 Touche un décor ou un animal pour le tourner.");mode("arrange-delete","deleteDecor","🗑️ Touche le décor ou l’animal à supprimer.");box.querySelectorAll("[data-decor]").forEach(b=>b.onclick=()=>{game.selectedDecor=b.dataset.decor;game.selectedTool="decorate";closeGameModal();msg(`🌿 ${DECORS[game.selectedDecor].name} sélectionné : touche une case libre.`);renderAll()})}
-function renderUI(){let pt=document.getElementById("produce-title");if(pt)pt.textContent=zone().type==="mine"?"⛏️ Extraction & culture":zone().type==="forest"?"🌲 Sylviculture":"🌱 Cultures";
-document.getElementById("money").textContent=game.money;document.getElementById("level").textContent=game.level;document.getElementById("xp").textContent=`${game.xp} / ${Math.round(80*Math.pow(game.level,1.18))}`;document.getElementById("zone-name").textContent=ZONES[game.currentZone].name;document.getElementById("zone-subtitle").textContent=zone().type==="mine"?"Extrais des ressources rares ou cultive des champignons.":zone().type==="forest"?"Fais pousser ton bois et prépare tes matériaux.":zone().type==="production"?"Installe ici les bâtiments de production et de transformation.":zone().type==="livestock"?"Regroupe ici tes animaux et développe ton élevage.":zone().type==="fishing"?"Élève tes poissons et collecte les prises lorsqu’elles sont prêtes.":"Cultive, nourris et développe ton domaine.";const renders=[renderToolbar,renderZoneActions,renderProduceBalance,renderStock,renderOrders,renderBuild,renderAnimals,renderProduction,renderUpgrades,renderDomain,renderProgression,renderLexicon,renderArrange,renderEditCatalog];for(const fn of renders){try{fn()}catch(e){console.error("V45 render",fn.name,e)}}}
+function renderOrderBadge(){
+ const n=game.orders.filter(o=>o.items.every(x=>(game.stock[x.k]||0)>=x.q)).length;
+ const badge=document.getElementById("ready-orders");
+ badge.hidden=!n;badge.textContent=n||"";
+ document.querySelector("[data-farm-orders]").setAttribute("aria-label",n?`Commandes : ${n} à livrer`:"Commandes");
+}
+function renderUI(){renderFarmWelcome();let pt=document.getElementById("produce-title");if(pt)pt.textContent=zone().type==="mine"?"⛏️ Extraction & culture":zone().type==="forest"?"🌲 Sylviculture":"🌱 Cultures";
+document.getElementById("money").textContent=game.money;document.getElementById("level").textContent=game.level;document.getElementById("xp").textContent=`${game.xp} / ${Math.round(80*Math.pow(game.level,1.18))}`;document.getElementById("zone-name").textContent=ZONES[game.currentZone].name;document.getElementById("zone-subtitle").textContent=zone().type==="mine"?"Extrais des ressources rares ou cultive des champignons.":zone().type==="forest"?"Fais pousser ton bois et prépare tes matériaux.":zone().type==="production"?"Installe ici les bâtiments de production et de transformation.":zone().type==="livestock"?"Regroupe ici tes animaux et développe ton élevage.":zone().type==="fishing"?"Élève tes poissons et collecte les prises lorsqu’elles sont prêtes.":"Cultive, nourris et développe ton domaine.";const renders=[renderToolbar,renderZoneActions,renderProduceBalance,renderStock,renderOrders,renderBuild,renderAnimals,renderProduction,renderUpgrades,renderDomain,renderProgression,renderLexicon,renderArrange,renderEditCatalog];for(const fn of renders){try{fn()}catch(e){console.error("V45 render",fn.name,e)}}renderOrderBadge()}
 function renderAll(){ensureCity();renderVisualOptions();production();renderFarm();applyDayNight();renderPlayer();renderUI()}
 
 const startScreen=document.getElementById("start-screen");
 const startGameButton=document.getElementById("start-game");
 let gameReady=false;
+const farmWelcome=document.getElementById("farm-welcome");
+const farmSaveNotice=document.getElementById("farm-save-notice");
+const welcomeText=farmWelcome.querySelector("span");
+const welcomeAction=farmWelcome.querySelector("[data-first-harvest]");
+function renderFarmWelcome(){
+ farmSaveNotice.hidden=!farmSaveStatus;
+ if(farmSaveStatus)farmSaveNotice.textContent=farmSaveStatus==="restored"
+  ?"Ferme récupérée depuis la sauvegarde de secours."
+  :"Sauvegarde indisponible : les données existantes sont conservées. Cette session ne sera pas enregistrée.";
+ const step=game.welcomeStep;
+ farmWelcome.hidden=step==="done"||game.currentZone!=="main"||game.editMode;
+ if(farmWelcome.hidden)return;
+ let text,label;
+ if(step==="offer"){text="Première récolte guidée : du blé prêt en 1 min.";label="Commencer"}
+ else if(step==="sow"){text="Laboure une parcelle, puis sème ton premier blé.";label="Voir le champ"}
+ else if(step==="grow"){
+  const t=farm().flat().find(t=>t.firstWheat);
+  const left=t?Math.max(0,Math.ceil((FIRST_WHEAT_MS-(Date.now()-t.plantedAt))/1000)):0;
+  text=left?`Premier blé prêt dans ${left} s.`:"Ton premier blé est prêt à récolter.";
+  label=left?"Voir le blé":"Voir la récolte";
+ }else{text="Livre ton premier blé : 42 pièces et 10 XP.";label="Ouvrir les commandes"}
+ if(text!==welcomeText.textContent)welcomeText.textContent=text;
+ if(label!==welcomeAction.textContent)welcomeAction.textContent=label;
+}
+welcomeAction.onclick=()=>{
+ if(game.currentZone!=="main")return;
+ const step=game.welcomeStep;
+ if(step==="offer"){
+  game.welcomeStep="sow";
+  ensureOrders();
+  if(!game.ordersDone&&!game.orders.some(o=>o.items.length===1&&o.items[0].k==="wheat"&&o.items[0].q===1)){
+   game.orders[0]={id:Date.now()+Math.random(),items:[{k:"wheat",q:1}],reward:Math.round(SELL_PRICE.wheat*1.5),xp:10};
+  }
+  save();renderAll();
+ }
+ if(step==="deliver"){
+  activatePanel("stock");
+  modalBody.querySelector('[data-paneltab="stock-orders"]')?.click();
+  return;
+ }
+ if(game.welcomeStep==="grow"){
+  const marked=farmCellsFrom(0,0,t=>t.firstWheat);
+  if(marked.length){openFarmContext(...marked[0]);return}
+  game.welcomeStep="deliver";save();renderFarmWelcome();return;
+ }
+ const open=farmCellsFrom(0,0,t=>t.state==="plowed"&&!t.building&&!t.decor);
+ const grass=farmCellsFrom(0,0,t=>t.state==="grass"&&!t.building&&!t.decor);
+ if(open.length||grass.length)openFarmContext(...(open[0]||grass[0]));
+};
+farmWelcome.querySelector("[data-skip-welcome]").onclick=()=>{game.welcomeStep="done";save();renderFarmWelcome()};
 function enterGame(){if(!startScreen||!document.body.classList.contains("start-screen-active"))return;gameReady=true;startScreen.classList.add("exiting");document.body.classList.remove("start-screen-active");GameplayMusic.start();renderAll();setTimeout(()=>{startScreen.remove()},180)}
 if(startGameButton){startGameButton.onclick=enterGame;startGameButton.addEventListener("pointerup",e=>{if(e.pointerType==="touch")enterGame()})}
 
@@ -1014,11 +1196,13 @@ function restoreModalSource(){
   const sec=modalBody.querySelector("section[data-source]");
   if(sec)panelSources.appendChild(sec);
 }
-function activatePanel(name){
+function activatePanel(name,requestedTab=null){
   closeContextActions();
   if(name==="edit"&&game.currentZone==="city"){game.editMode=false;return missing("🏙️ Le mode Édition n’est pas disponible dans la Ville.");}
   // Toujours remettre le panneau courant dans sa source avant d'en ouvrir un autre.
   // Sans cela, modalBody.innerHTML détruisait le panneau précédent et ses IDs.
+  const wasOpen=!modal.classList.contains("hidden");
+  if(!wasOpen)menuReturnFocus=document.activeElement;
   restoreModalSource();
   activePanel=name;
   document.querySelectorAll(".dock [data-open]").forEach(b=>b.classList.toggle("active",b.dataset.open===name));
@@ -1028,12 +1212,18 @@ function activatePanel(name){
   modalBody.replaceChildren(src);
   if(name==="manage")bindResetGame();
   bindPanelTabs(src);
+  if(requestedTab)src.querySelector(`[data-paneltab="${requestedTab}"]`)?.click();
   modal.classList.remove("hidden");
   document.body.classList.add("modal-open");
+  modalBody.scrollTop=0;
+  document.getElementById("modal-close").focus({preventScroll:true});
   // V45 : le panneau vient de changer de parent ; on repeuple ses contenus et événements maintenant.
   renderZoneActions(); renderStock(); renderOrders(); renderBuild(); renderAnimals(); renderProduction(); renderUpgrades(); renderDomain(); renderProgression(); renderLexicon(); renderArrange(); renderEditCatalog();
 }
+let menuReturnFocus=null;
 function closeGameModal(){
+  if(!modal.classList.contains("hidden"))menuReturnFocus?.focus?.({preventScroll:true});
+  menuReturnFocus=null;
   closeContextActions();
   restoreModalSource();
   modal.classList.add("hidden");document.body.classList.remove("modal-open");activePanel=null;applyDayNight();
@@ -1058,15 +1248,26 @@ function bindPanelTabs(src){
   if(!src)return;
   const tabs=[...src.querySelectorAll("[data-paneltab]")];
   const pages=[...src.querySelectorAll("[data-panelpage]")];
-  tabs.forEach(tab=>tab.onclick=()=>{
-    tabs.forEach(t=>t.classList.toggle("active",t===tab));
+  tabs.forEach(tab=>{tab.setAttribute("aria-pressed",String(tab.classList.contains("active")));tab.onclick=()=>{
+    tabs.forEach(t=>{t.classList.toggle("active",t===tab);t.setAttribute("aria-pressed",String(t===tab))});
     pages.forEach(page=>page.classList.toggle("active",page.dataset.panelpage===tab.dataset.paneltab));
     modalBody.scrollTop=0;
-  });
+  }});
 }
 const dock=document.querySelector(".dock"),dockToggle=document.getElementById("dock-toggle");
 if(dockToggle&&dock){dockToggle.onclick=()=>{const hidden=dock.classList.toggle("dock-hidden");dockToggle.textContent=hidden?"☰":"✕";dockToggle.setAttribute("aria-expanded",hidden?"false":"true")}}
-document.querySelectorAll(".dock [data-open]").forEach(b=>b.onclick=()=>activatePanel(b.dataset.open));
+document.querySelectorAll(".dock [data-open]").forEach(b=>b.onclick=()=>activatePanel(b.dataset.open,b.dataset.open==="stock"?"stock-items":null));
+document.querySelector("[data-farm-orders]").onclick=()=>activatePanel("stock","stock-orders");
+document.getElementById("open-progression").onclick=()=>activatePanel("manage","manage-progress");
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Escape")return;
+ if(document.getElementById("game-confirm")){document.querySelector("#game-confirm [data-no]")?.click();return}
+ if(document.querySelector(".lexicon-detail-overlay")){document.querySelector(".lexicon-detail-overlay .close")?.click();return}
+ if(!contextOverlay.classList.contains("hidden")){closeContextActions();return}
+ if(document.getElementById("production-building-modal")){closeProductionBuildingWindow();return}
+ if(!document.getElementById("map-modal").classList.contains("hidden")){closeMap();return}
+ if(!modal.classList.contains("hidden"))closeGameModal();
+});
 function bindResetGame(){
   const btn=document.getElementById("reset-game");
   if(!btn)return;
@@ -1123,17 +1324,47 @@ function contextAssetButton({label,sub="",img="",disabled=false,onClick=()=>{}})
 function exactBatchPicker(label,x,y,kind,predicate){let qty=1,wrap=document.createElement("div");wrap.className="context-exact-picker";let minus=document.createElement("button"),num=document.createElement("span"),plus=document.createElement("button"),go=document.createElement("button");minus.type=plus.type=go.type="button";minus.textContent="−";plus.textContent="+";go.className="context-action-btn";const sync=()=>{let cells=farmCellsFrom(x,y,predicate);qty=Math.max(1,Math.min(qty,Math.max(1,cells.length)));num.textContent=qty;go.textContent=`${label} ${qty}`;go.disabled=cells.length<1;minus.disabled=qty<=1;plus.disabled=qty>=cells.length};minus.onclick=e=>{e.stopPropagation();qty--;sync()};plus.onclick=e=>{e.stopPropagation();qty++;sync()};go.onclick=e=>{e.stopPropagation();farmBatch(kind,x,y,qty)};wrap.append(minus,num,plus,go);contextActions.appendChild(wrap);sync()}
 function farmCellsFrom(x,y,predicate){let out=[];if(usesLargePlots()){let a=plotAnchor(x,y),all=[];for(let yy=0;yy<FARM_SIZE;yy+=2)for(let xx=0;xx<FARM_SIZE;xx+=2)if(plotUnlocked(xx,yy))all.push([xx,yy]);let start=all.findIndex(([xx,yy])=>xx===a.x&&yy===a.y);if(start<0)start=0;all=all.slice(start).concat(all.slice(0,start));for(const[xx,yy]of all){let t=farm()[yy][xx];mature(t);if(predicate(t,xx,yy))out.push([xx,yy])}return out}for(let yy=y;yy<FARM_SIZE;yy++)for(let xx=(yy===y?x:0);xx<FARM_SIZE;xx++){if(unlocked(xx,yy)){let t=farm()[yy][xx];mature(t);if(predicate(t,xx,yy))out.push([xx,yy])}}for(let yy=0;yy<=y;yy++)for(let xx=0;xx<(yy===y?x:FARM_SIZE);xx++){if(unlocked(xx,yy)){let t=farm()[yy][xx];mature(t);if(predicate(t,xx,yy))out.push([xx,yy])}}return out}
 function farmBatch(kind,x,y,limit){let predicate=kind==="plow"?(t=>t.state==="grass"&&!t.building&&!t.decor):(t=>t.state==="ready"&&!t.building&&!t.decor);let cells=farmCellsFrom(x,y,predicate),wanted=limit===Infinity?cells.length:Math.min(limit,cells.length),old=game.selectedTool,count=0;game.selectedTool=kind;for(const[xx,yy]of cells.slice(0,wanted)){if(kind==="harvest"&&cropStored()>=cropCapacity())break;if(act(xx,yy,true))count++}game.selectedTool=old;save();renderAll();closeContextActions();if(kind==="harvest"&&count<wanted&&cropStored()>=cropCapacity())missing(`📦 Stock plein — ${count} case(s) récoltée(s).`);else success(`${kind==="plow"?"🪏":"🧺"} ${count} case(s) ${kind==="plow"?"labourée(s)":"récoltée(s)"}.`)}
-function farmPlantBatch(x,y,crop,limit,autoBuy=true){
- let d=CROPS[crop];if(!d||!cropUnlocked(crop))return missing(`🔒 ${d?.name||"Culture"} non disponible.`);
- let cells=farmCellsFrom(x,y,t=>t.state==="plowed"&&!t.building&&!t.decor),target=limit===Infinity?cells.length:Math.min(limit,cells.length);
+function seedPlantQuote(x,y,crop,limit){
+ const cells=farmCellsFrom(x,y,t=>t.state==="plowed"&&!t.building&&!t.decor);
+ const target=Math.min(limit,cells.length),stock=Math.max(0,game.seeds[crop]||0);
+ const need=Math.max(0,target-stock);
+ return{cells,target,stock,need,cost:need*CROPS[crop].price};
+}
+function farmPlantBatch(x,y,crop,limit,approvedCost=0){
+ const d=CROPS[crop];
+ if(!d||!cropUnlocked(crop))return missing(`🔒 ${d?.name||"Culture"} non disponible.`);
+ const {cells,target,stock,need,cost}=seedPlantQuote(x,y,crop,limit);
  if(target<=0)return missing(`🌱 Pas assez de cases labourées pour planter ${d.name}.`);
- let available=game.seeds[crop]||0,need=Math.max(0,target-available);
- if(autoBuy&&need>0){let cost=need*d.price;if(game.money<cost)return missing(`💰 Il manque ${cost-game.money} pièce(s) pour acheter ${need} graine(s) de ${d.name}.`);game.money-=cost;game.seeds[crop]=(game.seeds[crop]||0)+need;available=game.seeds[crop]}
- let wanted=Math.min(target,available);
- if(wanted<=0)return missing(`🌱 Pas assez de graines de ${d.name}.`);
- let oldTool=game.selectedTool,oldCrop=game.selectedCrop,count=0;game.selectedTool="plant";game.selectedCrop=crop;
- for(const[xx,yy]of cells.slice(0,wanted))if(act(xx,yy,true))count++;
- game.selectedTool=oldTool;game.selectedCrop=oldCrop;save();renderAll();closeContextActions();success(`${d.ready} ${count} case(s) de ${d.name} plantée(s).`)
+ if(approvedCost>0&&cost!==approvedCost)return missing("Le coût a changé. Vérifie le nouvel achat.");
+ if(cost>0&&approvedCost>0){
+  if(game.money<cost)return missing(`💰 Il manque ${cost-game.money} pièce(s).`);
+  game.money-=cost;game.seeds[crop]=stock+need;
+ }
+ const wanted=Math.min(target,game.seeds[crop]||0);
+ if(wanted<=0)return missing("🌱 Pas assez de graines en stock.");
+ const oldTool=game.selectedTool,oldCrop=game.selectedCrop;
+ let count=0;game.selectedTool="plant";game.selectedCrop=crop;
+ try{
+  for(const[xx,yy]of cells.slice(0,wanted))if(act(xx,yy,true))count++;
+ }finally{game.selectedTool=oldTool;game.selectedCrop=oldCrop}
+ save();renderAll();closeContextActions();success(`${d.ready} ${count} case(s) de ${d.name} plantée(s).`);
+}
+const ORCHARD={
+ appleTree:{label:"pommier",fruit:"apple",yieldLabel:"pommes",image:"assets/decorations/trees/tree_apple.png"},
+ walnutTree:{label:"noyer",fruit:"walnut",yieldLabel:"noix",image:"assets/decorations/trees/tree_green_02.png"}
+};
+function plantOrchard(t,key){
+ const d=ORCHARD[key];
+ if(zone().type!=="forest"||!d||t.state!=="grass"||t.building||t.decor||!game.stock[key])return;
+ game.stock[key]--;t.orchard=key;t.state="sapling";t.startedAt=Date.now();
+ save();renderAll();closeContextActions();success(`🌱 ${d.label} planté.`);
+}
+function harvestOrchard(t){
+ const d=ORCHARD[t.orchard];
+ if(zone().type!=="forest"||!d||t.state!=="tree")return;
+ game.stock[d.fruit]=(game.stock[d.fruit]||0)+3;
+ Object.assign(t,emptyTile());gainMastery("forest",1);
+ save();renderAll();closeContextActions();success(`🧺 3 ${d.yieldLabel} récoltées.`);
 }
 function openSpecialZoneContext(x,y){
  if(usesLargePlots()){let p=plotAnchor(x,y);x=p.x;y=p.y}
@@ -1141,6 +1372,13 @@ function openSpecialZoneContext(x,y){
  let t=farm()[y][x],type=zone().type;mature(t);contextActions.innerHTML="";contextOverlay.classList.remove("hidden");
  let title=document.createElement("strong");title.className="context-title";
  if(type==="forest"){
+  const orchard=ORCHARD[t.orchard];
+  if(orchard){
+   title.textContent=`🌳 ${orchard.label}`;contextActions.appendChild(title);
+   if(t.state==="tree")contextButton(`🧺 Récolter 3 ${orchard.yieldLabel}`,()=>harvestOrchard(t));
+   else contextButton(`Prêt dans ${formatTime(Math.max(0,specialDuration("sapling")-(Date.now()-t.startedAt)))}`,()=>{},true);
+   contextButton("✕ Fermer",closeContextActions);return;
+  }
   title.textContent=t.state==="grass"?"🌿 Emplacement libre":t.state==="sapling"?"🌱 Jeune arbre":t.state==="tree"?"🌳 Arbre prêt":"🌲 Bois enchanté";contextActions.appendChild(title);
   if(t.state==="grass"){
    let qty=1;
@@ -1166,6 +1404,9 @@ function openSpecialZoneContext(x,y){
      game.selectedTool="plant";for(const[xx,yy]of availableCells.slice(0,wanted))if(act(xx,yy,true))count++;game.selectedTool=old;
      save();renderAll();closeContextActions();success(`🌱 ${count} jeune(s) plant(s) planté(s).`)
     },cells.length<1);
+    for(const [key,d] of Object.entries(ORCHARD)){
+     if(game.stock[key]>0)contextAssetButton({label:`Planter un ${d.label}`,sub:`${game.stock[key]} en stock`,img:d.image,onClick:()=>plantOrchard(t,key)});
+    }
     contextButton("✕ Fermer",closeContextActions);
    };drawQty();return;
   }
@@ -1173,19 +1414,19 @@ function openSpecialZoneContext(x,y){
   else if(t.state==="tree"){
    let qty=1;
    const drawCutQty=()=>{
-    let trees=farmCellsFrom(x,y,v=>v.state==="tree"&&!v.building&&!v.decor);
+    let trees=farmCellsFrom(x,y,v=>v.state==="tree"&&!v.orchard&&!v.building&&!v.decor);
     contextActions.innerHTML="";contextActions.appendChild(title);
     contextAssetButton({label:"Arbre prêt",sub:`${trees.length} disponible${trees.length>1?"s":""}`,img:"assets/decorations/trees/tree_green_01.png",disabled:true});
     contextButton("➖",()=>{qty=Math.max(1,qty-1);drawCutQty()});
     let n=document.createElement("span");n.className="edit-size-label";n.textContent=String(qty);contextActions.appendChild(n);
     contextButton("➕",()=>{qty=Math.min(trees.length,qty+1);drawCutQty()},qty>=trees.length);
     contextButton(`🪓 Couper ${qty}`,()=>{
-     let available=farmCellsFrom(x,y,v=>v.state==="tree"&&!v.building&&!v.decor),wanted=Math.min(qty,available.length),old=game.selectedTool,count=0;
+     let available=farmCellsFrom(x,y,v=>v.state==="tree"&&!v.orchard&&!v.building&&!v.decor),wanted=Math.min(qty,available.length),old=game.selectedTool,count=0;
      game.selectedTool="harvest";for(const[xx,yy]of available.slice(0,wanted))if(act(xx,yy,true))count++;game.selectedTool=old;
      save();renderAll();closeContextActions();success(`🪓 ${count} arbre(s) coupé(s).`)
     },trees.length<1);
     contextButton("🪓 Tout couper",()=>{
-     let available=farmCellsFrom(x,y,v=>v.state==="tree"&&!v.building&&!v.decor),old=game.selectedTool,count=0;
+     let available=farmCellsFrom(x,y,v=>v.state==="tree"&&!v.orchard&&!v.building&&!v.decor),old=game.selectedTool,count=0;
      game.selectedTool="harvest";for(const[xx,yy]of available)if(act(xx,yy,true))count++;game.selectedTool=old;
      save();renderAll();closeContextActions();success(`🪓 ${count} arbre(s) coupé(s).`)
     },trees.length<1);
@@ -1245,17 +1486,18 @@ function deleteProductionBuilding(id,k){
  contextButton("Annuler",()=>{closeContextActions();openProductionBuildingWindow(id,k)});
 }
 function closeProductionBuildingWindow(){
- let ov=document.getElementById("production-building-modal");if(ov)ov.remove();
+ let ov=document.getElementById("production-building-modal");
+ if(ov){ov.remove();if(modal.classList.contains("hidden")&&document.getElementById("map-modal").classList.contains("hidden"))document.body.classList.remove("modal-open")}
 }
 function openProductionBuildingWindow(id,k){
  if(zone().type!=="production")return;
  closeContextActions();closeProductionBuildingWindow();
- let d=BUILDINGS[k],lv=zoneBLevel(k),cost=upgradeCost(k,lv);
+ let d=BUILDINGS[k],lv=zoneBLevel(k),cost=upgradeCost(k,lv),required=PRODUCTION_LEVEL_UNLOCKS[k]?.[lv]||1;
  let ov=document.createElement("div");ov.id="production-building-modal";ov.className="overlay production-building-overlay";
  let actions=[];
  if(k==="barn")actions.push(`<button type="button" data-pb="stock">📦 Ouvrir le stock</button>`);
  actions.push(`<button type="button" data-pb="transform">⚙️ Transformations</button>`);
- if(cost&&lv<BUILDING_MAX_LEVEL){actions.push(`<button type="button" data-pb="upgrade">⬆️ Améliorer niv.${lv+1}<small>${resourceCostText(cost)}</small></button>`);actions.push(`<button type="button" data-pb="materials">📖 Comment obtenir les matériaux ?</button>`);}
+ if(cost&&lv<BUILDING_MAX_LEVEL){actions.push(`<button type="button" data-pb="upgrade" ${game.level<required?"disabled":""}>⬆️ Améliorer rang ${lv+1}<small>Niv. joueur ${required} · ${resourceCostText(cost)}</small></button>`);actions.push(`<button type="button" data-pb="materials">📖 Comment obtenir les matériaux ?</button>`);}
  else actions.push(`<button type="button" disabled>⭐ Niveau ${lv} atteint<small>${BUILDING_LEVEL_BENEFITS[k]?.[Math.max(0,lv-1)]||"Bâtiment de production"}</small></button>`);
  if(game.editMode){actions.push(`<button type="button" data-pb="move">✋ Déplacer</button>`);actions.push(`<button type="button" data-pb="delete" class="danger-soft">🗑️ Supprimer</button>`)}
  ov.innerHTML=`<div class="window production-building-window"><div class="window-head"><h2>${d?.emoji||"🏭"} ${d?.name||k}</h2><button type="button" class="close" data-pb="close">✕</button></div><div class="window-body"><div class="production-building-hero">${d?.img?`<img src="${d.img}" alt="${d.name}">`:""}<div><b>Niveau ${lv}</b><p>${BUILDING_LEVEL_BENEFITS[k]?.[Math.max(0,lv-1)]||"Bâtiment de production et de transformation."}</p></div></div><div class="production-building-actions">${actions.join("")}</div></div></div>`;
@@ -1305,8 +1547,8 @@ function openProductionContext(id){
  zone().slotBuildings=zone().slotBuildings||{};contextActions.innerHTML="";contextOverlay.classList.remove("hidden");
  let title=document.createElement("strong");title.className="context-title";title.textContent=`🏭 Emplacement ${id.replace("P","")}`;contextActions.appendChild(title);
  for(const[k,d]of Object.entries(BUILDINGS).filter(([,d])=>d.production)){
-   let installed=zoneHasBuilding(k),price=d.price;
-   contextAssetButton({label:d.name,sub:installed?"✓ Posé":`${price}💰`,img:d.img||"",disabled:installed,onClick:()=>{game.selectedBuilding=k;game.selectedTool="build";if(buildAtProductionSlot(id)!==false)closeContextActions()}});
+   let installed=zoneHasBuilding(k),price=d.price,locked=game.level<d.level;
+   contextAssetButton({label:d.name,sub:installed?"✓ Posé":locked?`Niv. ${d.level}`:`${price} pièces`,img:d.img||"",disabled:installed||locked,onClick:()=>{game.selectedBuilding=k;game.selectedTool="build";if(buildAtProductionSlot(id)!==false)closeContextActions()}});
  }
  contextButton("✕ Fermer",closeContextActions)
 }
@@ -1334,13 +1576,39 @@ function openCropQuantityContext(x,y,k){
  let plantPlus=document.createElement("button");plantPlus.type="button";plantPlus.textContent="+";
  let plant=document.createElement("button");plant.type="button";plant.className="context-action-btn";
  const syncBuy=()=>{buyQty=Math.max(1,Math.min(999,parseInt(buyInput.value,10)||1));buyInput.value=buyQty;buy.textContent=`🛒 Acheter ${buyQty} · ${d.price*buyQty}💰`;buy.disabled=game.money<d.price*buyQty};
- const syncPlant=()=>{let maxCells=farmCellsFrom(x,y,t=>t.state==="plowed"&&!t.building&&!t.decor).length;plantQty=Math.max(1,Math.min(999,parseInt(plantInput.value,10)||1,maxCells||1));plantInput.value=plantQty;plant.textContent=`🌱 Planter ${plantQty}`;plant.disabled=(game.seeds[k]||0)<1||maxCells<1};
+ const all=document.createElement("button"), combined=document.createElement("button");
+ all.type=combined.type="button";all.className=combined.className="context-action-btn";
+ combined.classList.add("seed-purchase-and-plant");
+ const syncPlant=()=>{
+  const maxCells=seedPlantQuote(x,y,k,Infinity).target;
+  plantQty=Math.max(1,Math.min(999,parseInt(plantInput.value,10)||1,maxCells||1));plantInput.value=String(plantQty);
+  const quote=seedPlantQuote(x,y,k,plantQty);
+  const local=Math.min(quote.target,quote.stock),allStock=Math.min(maxCells,quote.stock);
+  plant.textContent=`🌱 Planter ${local} (stock)`;plant.disabled=local<1;
+  all.textContent=`🌱 Tout planter du stock (${allStock})`;all.disabled=allStock<1;
+  combined.hidden=!quote.need||!quote.target;
+  combined.disabled=game.money<quote.cost;
+  combined.textContent=`🛒 Acheter ${quote.need} et planter ${quote.target} · ${quote.cost} pièces`;
+ };
  buyMinus.onclick=e=>{e.stopPropagation();buyInput.value=Math.max(1,(parseInt(buyInput.value,10)||1)-1);syncBuy()};buyPlus.onclick=e=>{e.stopPropagation();buyInput.value=Math.min(999,(parseInt(buyInput.value,10)||1)+1);syncBuy()};buyInput.oninput=syncBuy;
  buy.onclick=e=>{e.stopPropagation();buySeed(k,buyQty);openCropQuantityContext(x,y,k)};
  plantMinus.onclick=e=>{e.stopPropagation();plantInput.value=Math.max(1,(parseInt(plantInput.value,10)||1)-1);syncPlant()};plantPlus.onclick=e=>{e.stopPropagation();plantInput.value=Math.min(999,(parseInt(plantInput.value,10)||1)+1);syncPlant()};plantInput.oninput=syncPlant;
- plant.onclick=e=>{e.stopPropagation();farmPlantBatch(x,y,k,plantQty,true);if(contextOverlay.classList.contains("hidden"))return;openCropQuantityContext(x,y,k)};
- buyWrap.append(buyMinus,buyInput,buyPlus,buy);plantWrap.append(plantMinus,plantInput,plantPlus,plant);contextActions.appendChild(plantWrap);let buyLabel=document.createElement("span");buyLabel.className="context-section-label";buyLabel.textContent="🛒 Acheter des graines";contextActions.appendChild(buyLabel);contextActions.appendChild(buyWrap);syncPlant();syncBuy();
- contextButton("🌱 Tout planter",()=>farmPlantBatch(x,y,k,Infinity,true));
+ plant.onclick=e=>{e.stopPropagation();farmPlantBatch(x,y,k,plantQty)};
+ all.onclick=e=>{e.stopPropagation();farmPlantBatch(x,y,k,Infinity)};
+ combined.onclick=e=>{
+  e.stopPropagation();
+  const q=seedPlantQuote(x,y,k,plantQty),count=q.target,zoneAtConfirm=game.currentZone;
+  if(!q.need||q.cost>game.money)return;
+  askConfirm(`Acheter ${q.need} graine(s) de ${d.name} pour ${q.cost} pièces et semer ${count} parcelle(s) ?`,()=>{
+   if(game.currentZone!==zoneAtConfirm)return;
+   const now=seedPlantQuote(x,y,k,count);
+   if(now.target!==count||now.cost!==q.cost){syncPlant();return missing("Le coût a changé. Vérifie le nouvel achat.")}
+   farmPlantBatch(x,y,k,count,q.cost);
+  });
+ };
+ plantWrap.append(plantMinus,plantInput,plantPlus,plant);contextActions.append(plantWrap,all,combined);
+ let buyLabel=document.createElement("span");buyLabel.className="context-section-label";buyLabel.textContent="🛒 Acheter des graines";
+ buyWrap.append(buyMinus,buyInput,buyPlus,buy);contextActions.append(buyLabel,buyWrap);syncBuy();syncPlant();
  contextButton("← Retour",()=>openFarmContext(x,y));
  contextButton("✕ Fermer",closeContextActions);
 }
@@ -1367,8 +1635,8 @@ function openFarmContext(x,y){
    contextButton("✕ Fermer",closeContextActions);return;
  }
  if(t.state==="planted"){
-   let d=CROPS[t.crop],elapsed=Math.max(0,Date.now()-t.plantedAt),pct=Math.min(99,Math.floor(elapsed/d.time*100)),left=Math.max(0,d.time-elapsed),min=Math.ceil(left/60000);
-   title.textContent=`${d.ready} ${d.name} · ${pct}% · ~${min} min`;
+   let d=CROPS[t.crop],duration=cropDuration(t),elapsed=Math.max(0,Date.now()-t.plantedAt),pct=Math.min(99,Math.floor(elapsed/duration*100)),left=Math.max(0,duration-elapsed);
+   title.textContent=`${d.ready} ${d.name} · ${pct}% · ${left<60000?`${Math.ceil(left/1000)} s`:`~${Math.ceil(left/60000)} min`}`;
    contextButton("Fermer",closeContextActions);return;
  }
  if(t.state==="ready"){
@@ -1397,4 +1665,25 @@ farmEl.addEventListener("pointerdown",e=>{if(["farm","forest","mine","production
 farmEl.addEventListener("pointermove",e=>{if(["farm","forest","mine","production"].includes(zone().type)||game.editMode||!dragging)return;let el=document.elementFromPoint(e.clientX,e.clientY)?.closest(".tile");if(!el||!farmEl.contains(el))return;let x=+el.dataset.x,y=+el.dataset.y,k=`${x},${y}`;if(!seen.has(k)){seen.add(k);act(x,y,true)}});
 farmEl.addEventListener("pointerup",()=>{if(["farm","forest","mine","production"].includes(zone().type)||game.editMode)return;if(dragging){dragging=false;save();renderAll();msg("✋ Action par glissement terminée.")}});
 farmEl.addEventListener("click",e=>{if(suppressFarmClick)return;if(game.editMode){if(e.target.closest(".farm-edit-item,.livestock-animal,.production-slot"))return;let et=e.target.closest(".tile");if(et&&(et.querySelector(".tile-art")||et.classList.contains("building")||et.classList.contains("decorated"))){openTileEditContext(+et.dataset.x,+et.dataset.y);return}placeEditAssetAt(e);return}let t=e.target.closest(".tile");if(!t)return;let tx=+t.dataset.x,ty=+t.dataset.y;if(!(usesLargePlots()?plotUnlocked(tx,ty):unlocked(tx,ty))){closeContextActions();missing("🔒 Cette parcelle n’est pas encore débloquée.");return;}if(zone().type==="farm"){openFarmContext(tx,ty);return}if(["forest","mine"].includes(zone().type)&&!["build","move","rotate","deleteDecor","decorate"].includes(game.selectedTool)){openSpecialZoneContext(tx,ty);return}if(["build","move","rotate","deleteDecor","decorate"].includes(game.selectedTool))act(tx,ty)});
-document.querySelectorAll("[data-buildtab]").forEach(b=>b.onclick=()=>{game.buildTab=b.dataset.buildtab;renderAll()});document.getElementById("sell-all").onclick=sellAll;document.getElementById("open-map").onclick=()=>{if(typeof closeGameModal==="function"&&!modal.classList.contains("hidden"))closeGameModal();openMap()};document.getElementById("close-map").onclick=closeMap;document.getElementById("map-modal").onclick=e=>{if(e.target.id==="map-modal")closeMap()};load();playerStartForZone();renderAll();window.addEventListener("pagehide",save);window.addEventListener("beforeunload",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});setInterval(save,15000);setInterval(()=>{production();if(!farmTouchActive&&contextOverlay.classList.contains("hidden")&&!document.body.classList.contains("modal-open"))renderFarm();renderPlayer();renderUI()},1000);
+document.querySelectorAll("[data-buildtab]").forEach(b=>b.onclick=()=>{game.buildTab=b.dataset.buildtab;renderAll()});document.getElementById("sell-all").onclick=()=>{
+ const total=Object.entries(SELL_PRICE).reduce((sum,[k,price])=>sum+(game.stock[k]||0)*price,0);
+ if(!total)return msg("Rien à vendre.");
+ askConfirm(`Vendre tout le stock vendable pour ${total} pièces ? Les produits nécessaires aux commandes seront aussi vendus.`,sellAll);
+};document.getElementById("open-map").onclick=()=>{if(typeof closeGameModal==="function"&&!modal.classList.contains("hidden"))closeGameModal();openMap()};document.getElementById("close-map").onclick=closeMap;document.getElementById("map-modal").onclick=e=>{if(e.target.id==="map-modal")closeMap()};load();playerStartForZone();renderAll();window.addEventListener("pagehide",save);window.addEventListener("beforeunload",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});setInterval(save,15000);let clockVisualKey="";
+setInterval(()=>{
+ const stockBefore=game.stock.feed;
+ production();renderFarmWelcome();applyDayNight();
+ if(game.stock.feed!==stockBefore&&activePanel==="stock")renderStock();
+ document.querySelectorAll("#modal-body [data-feed-live]").forEach(el=>{
+  const label=feedStatus(el.dataset.feedLive);if(el.textContent!==label)el.textContent=label;
+ });
+ document.querySelectorAll("#modal-body [data-feed-meter]").forEach(el=>{el.firstElementChild.style.width=`${feedPct(el.dataset.feedMeter)}%`});
+ if(farmTouchActive||!contextOverlay.classList.contains("hidden")||document.body.classList.contains("modal-open")||document.getElementById("production-building-modal"))return;
+ if(!usesLargePlots())return;
+ let key=game.currentZone;
+ for(const t of farm().flat()){
+  mature(t);
+  if(t.crop||t.state==="sapling"||t.state==="tree"||t.state==="mining"||t.state==="ore"||t.state.startsWith("mush"))key+="|"+t.state+":"+tileAsset(t);
+ }
+ if(key!==clockVisualKey){clockVisualKey=key;renderFarm();renderPlayer()}
+},1000);

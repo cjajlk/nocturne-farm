@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>NOCTURNE FARM</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=59.25">
 </head>
 <body class="start-screen-active">
 <div id="start-screen" class="start-screen" aria-label="Nocturne Farm">
@@ -15,7 +15,7 @@
 </div>
 <header class="topbar">
   <div class="brand"><h1>🌾 NOCTURNE FARM</h1><span data-cj-pseudo>Joueur</span> · <a href="https://cjajlk.github.io/cjajlkGames-V2-test/v2/#profil">Profil du Hub</a><p id="zone-subtitle">Cultive, produis et développe ton domaine.</p></div>
-  <div class="stats"><span>💰 <strong id="money">0</strong></span><span>Niv. <strong id="level">1</strong></span><span>XP <strong id="xp">0 / 0</strong></span></div>
+  <div class="stats"><span>💰 <strong id="money">0</strong></span><span><button id="open-progression" type="button" aria-label="Ouvrir la progression">Niv. <strong id="level">1</strong></button></span><span>XP <strong id="xp">0 / 0</strong></span></div>
   <button id="fullscreen-toggle" class="mini fullscreen-toggle" type="button" aria-pressed="false" aria-label="Basculer en plein écran">⛶ Plein écran</button>
 </header>
 
@@ -25,6 +25,10 @@
     <button id="open-map" class="zone-title">🗺️ <span id="zone-name">Ferme principale</span></button>
   </div>
 
+  <p id="farm-save-notice" class="farm-save-notice" role="status" hidden></p>
+  <div id="farm-welcome" class="farm-welcome" aria-label="Premier blé" hidden>
+    <span></span><button type="button" data-first-harvest>Commencer</button><button type="button" data-skip-welcome>Passer</button>
+  </div>
   <div id="toolbar" class="toolbar"></div>
   <div id="quickbar" class="quickbar"></div>
   <div id="farm" class="farm"></div>
@@ -41,15 +45,16 @@
 <nav class="dock" aria-label="Menu principal">
   <button data-open="produce">🌱<span>Produire</span></button>
   <button data-open="stock">📦<span>Stock</span></button>
+  <button type="button" data-farm-orders>📋<span>Commandes</span><b id="ready-orders" hidden></b></button>
   <button data-open="manage">⚙️<span>Gestion</span></button>
   <button data-open="edit" class="dock-edit-button">✏️<span>Édition</span></button>
 </nav>
 <button id="dock-toggle" class="dock-toggle" type="button" aria-expanded="true" aria-label="Afficher ou masquer le menu">☰</button>
 </main>
 
-<div id="game-modal" class="overlay hidden">
+<div id="game-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="window">
-    <div class="window-head"><h2 id="modal-title">Menu</h2><button id="modal-close" class="close">✕</button></div>
+    <div class="window-head"><h2 id="modal-title">Menu</h2><button id="modal-close" class="close" aria-label="Fermer le menu">✕</button></div>
     <div id="modal-body" class="window-body"></div>
   </div>
 </div>
@@ -63,13 +68,13 @@
   </section>
   <section data-source="build">
     <div class="menu-card">
-      <div class="tabs build-tabs"><button class="tab active" data-buildtab="buildings">Bâtiments</button><button class="tab" data-buildtab="water">Eau</button><button class="tab future-tab" disabled title="Prochaine étape">Animaux 🔒</button><button class="tab future-tab" disabled title="Prochaine étape">Chemins 🔒</button><button class="tab future-tab" disabled title="Prochaine étape">Décos 🔒</button></div>
+      <div class="tabs build-tabs"><button class="tab active" data-buildtab="buildings">Bâtiments</button><button class="tab" data-buildtab="water">Eau</button></div>
       <div id="building-shop"></div>
     </div>
   </section>
   <section data-source="stock" class="tabbed-panel">
     <div class="panel-tabs"><button class="panel-tab active" data-paneltab="stock-items">📦 Stock</button><button class="panel-tab" data-paneltab="stock-orders">📋 Commandes</button></div>
-    <div class="menu-card panel-tab-page active" data-panelpage="stock-items"><h3>📦 Réserves du domaine</h3><p class="hint">Toutes les ressources sont regroupées ici. Les fournitures de plantation et d’extraction restent séparées du stock vendable.</p><div id="stock"></div><button id="sell-all" class="primary danger-soft">💰 Vendre toutes les ressources vendables</button></div>
+    <div class="menu-card panel-tab-page active" data-panelpage="stock-items"><h3>📦 Réserves du domaine</h3><p class="hint">Toutes les ressources sont regroupées ici. Les fournitures de plantation et d’extraction restent séparées du stock vendable.</p><div id="stock"></div><button id="sell-all" class="primary danger-soft">💰 Vendre le stock vendable</button></div>
     <div class="menu-card panel-tab-page" data-panelpage="stock-orders"><h3>📋 Commandes</h3><p class="hint">Les commandes rapportent plus qu’une vente directe et donnent de l’XP.</p><div id="orders"></div></div>
   </section>
   <section data-source="manage" class="tabbed-panel">
@@ -95,10 +100,10 @@
   </div>
 </div>
 
-<footer>Sauvegarde automatique 💾 — V59.20 · MODE ÉDITION</footer>
+<footer>Sauvegarde automatique 💾 — V59.25 · MODE ÉDITION</footer>
 <script src="v1-design-data.js"></script>
 <script src="music.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=59.25"></script>
 <script src="cj-integration.js"></script>
 </body>
 </html>

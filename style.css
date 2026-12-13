@@ -1114,3 +1114,55 @@ body.editing-farm .dock-edit-button{background:#31572c!important;color:#fff!impo
 .farm-edit-item[data-asset^="v1Decor"] img{transition:filter .8s ease}
 .game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor06"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor12"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor19"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor25"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor29"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor34"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor39"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor43"] img,.game-panel.nf-dusk .farm-edit-item[data-asset="v1Decor47"] img{filter:brightness(1.12) drop-shadow(0 0 8px #ffd580)}
 .game-panel.nf-night .farm-edit-item[data-asset="v1Decor06"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor12"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor19"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor25"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor29"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor34"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor39"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor43"] img,.game-panel.nf-night .farm-edit-item[data-asset="v1Decor47"] img{filter:brightness(1.6) drop-shadow(0 0 12px #ffd580) drop-shadow(0 0 20px #e8a84e)}
+
+/* V59.23 : indications ponctuelles, sans masquer le champ. */
+.farm-welcome,.farm-save-notice{margin:2px auto;padding:4px 8px;border-radius:8px;color:#fff4d8;background:#183c25;max-width:100%;font-size:14px}
+.farm-welcome{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+.farm-welcome[hidden],.farm-save-notice[hidden],.seed-purchase-and-plant[hidden]{display:none!important}
+.farm-welcome button{border:1px solid #d6bd73;border-radius:6px;padding:4px 8px;min-height:32px;background:#fff0c4;color:#244027;font:inherit;font-weight:bold}
+.farm-welcome button[data-skip-welcome]{background:transparent;color:#fff4d8;font-weight:normal}
+.context-actions .seed-purchase-and-plant{border:1px solid #e8c373;background:#5e441e;color:#fff5d5}
+@media (orientation:landscape) and (max-height:430px){.farm-welcome,.farm-save-notice{font-size:13px;margin:0 auto;padding:1px 5px}.farm-welcome button{min-height:30px}}
+@media (orientation:landscape) and (max-width:1000px){
+  .farm-welcome,.farm-save-notice{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:91;width:max-content;max-width:calc(100vw - 20px)}
+  .farm-save-notice:has(+.farm-welcome:not([hidden])){top:108px}
+}
+
+/* V59.24 : les actions courantes se trouvent au même endroit, même en paysage. */
+.dock{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.dock button{position:relative}
+.dock #ready-orders{position:absolute;top:3px;right:5px;border-radius:20px;min-width:16px;padding:1px 3px;background:#ffe291;color:#302410;font-size:11px}
+.dock #ready-orders[hidden]{display:none}
+#open-progression{font:inherit;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:2px 3px}
+.next-unlock{background:#e8efd9;color:#21412c;border-left:4px solid #477044;border-radius:9px;padding:9px 13px;margin:0 0 12px}
+.next-unlock p{margin:4px 0}
+.album-filter{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.album-filter button[aria-pressed=true]{background:#285533;color:#fff}
+#game-modal .panel-tabs .panel-tab[aria-pressed=true]{box-shadow:inset 0 -3px #54814d}
+@media (orientation:landscape) and (max-width:1000px){
+  .dock{width:min(475px,68vw)!important}
+  .dock button{min-height:41px!important;padding:2px 1px!important;font-size:16px!important}
+  .dock button span{font-size:10px!important;white-space:nowrap}
+  #open-progression{min-height:25px;padding:2px 6px}
+  #game-modal .panel-tabs{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;gap:4px}
+  #game-modal .panel-tabs .panel-tab{font-size:12px!important;min-height:38px;padding:3px 7px!important}
+  #game-modal .window-head .close{min-width:42px!important;min-height:39px!important}
+  .production-scene .production-page-nav{left:50%;top:13%;bottom:auto;width:max-content;max-width:95%;padding:2px 4px;gap:4px}
+  .production-scene .production-page-nav button{min-height:31px;padding:3px 7px}
+}
+
+/* V59.25 — lueur au pied des éclairages, indépendante des interactions. */
+.farm-edit-item[data-ground-light="true"]::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ left:50%;top:89%;width:310%;height:145%;transform:translate(-50%,-50%);
+ background:radial-gradient(ellipse at center,
+  rgba(255,230,151,.76) 0%,rgba(255,211,118,.51) 25%,
+  rgba(255,177,73,.25) 51%,rgba(255,153,51,.08) 67%,transparent 75%);
+ opacity:0;transition:opacity .8s ease-out;
+}
+.game-panel.nf-dawn .farm-edit-item[data-ground-light="true"]::before{opacity:.22}
+.game-panel.nf-dusk .farm-edit-item[data-ground-light="true"]::before{opacity:.48}
+.game-panel.nf-night .farm-edit-item[data-ground-light="true"]::before{opacity:.94}
+@media (prefers-reduced-motion:reduce){
+ .farm-edit-item[data-ground-light="true"]::before{transition:none}
+}
